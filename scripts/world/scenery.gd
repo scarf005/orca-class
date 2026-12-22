@@ -87,6 +87,10 @@ const PROPS := {
 	"tanker": [2.6, 3.8, 30.0, false, false, 90, true, false],
 	"mine": [1.3, 2.8, 4.0, false, false, 20, true, false],
 	"mine_barge": [5.0, 5.0, 20.0, false, false, 400, true, false],
+	"hung_log": [4.5, 3.2, 10.0, false, false, 120, false, false],
+	"fuel_dump": [2.6, 5.6, 10.0, false, false, 120, true, false],
+	"log_jam": [8.5, 8.5, 40.0, false, false, 200, false, false],
+	"kapok": [2.4, 46.0, 60.0, false, false, 150, false, false],
 	"doomed_tower": [6.5, 56.0, 60.0, false, false, 500, false, false],
 	"tunnel_roof": [12.0, 2.0, 200.0, false, false, 0, false, false],
 	"tunnel_wall": [1.0, 10.5, 200.0, false, false, 0, false, false],
@@ -148,6 +152,7 @@ const STREET_CLUTTER := ["streetlamp", "traffic_light", "road_sign", "car", "tru
 const ARROW_CEILING := 40.0 ## Taller toys wear their arrow in front of the foot, where it is in view.
 const TOY_RANGE := 150.0 ## Farther toys leave the sight alone.
 const TOY_PAD := 0.8 ## How far beside a toy the sight still takes it.
+var _traps: Array[Dictionary] = [] ## The jungle's man-traps: {d, next on its line or -1, logs}.
 var toys: Array[Spec] = [] ## Scenery the tank is meant to hit: the sight rests on it like on an enemy.
 var _blinking: Array[Spec] = [] ## Decor that flashes on and off, like a ramp's IN sign.
 var _swirling: Array[Spec] = [] ## Decor that turns slowly about its own vertical axis, like quicksand.
@@ -713,6 +718,7 @@ func _jungle() -> void:
 		var mesh := JungleWall.chunk(stage, float(d0))
 		if mesh:
 			add_decor(mesh, d0 + JungleWall.CHUNK * 0.5, 0.0, 0.0, 0.0).set_meta("range", 320.0)
+	_jungle_toys(stage)
 	_fallen_logs(stage)
 	_bridge(stage)
 	# The clearing is ringed with jungle: figs stand shoulder to shoulder past the rim, densest where the fortress comes in.
@@ -737,6 +743,51 @@ func _jungle() -> void:
 			var angle := TAU * i / 14.0 + rng.randf_range(-0.2, 0.2)
 			var radius := rng.randf_range(20.0, float(arena.radius) - 18.0)
 			add("bus_wreck" if i % 4 == 0 else "car", float(arena.d) + cos(angle) * radius, sin(angle) * radius, rng.randf() * TAU, rng.randi_range(0, 5))
+
+
+## The man-traps, fuel dumps, log jams and rows of kapoks the tank turns on the flame crews.
+func _jungle_toys(stage: Stage4) -> void:
+	specs = specs.filter(func(spec: Spec) -> bool: return not stage.kept_clear(spec.d, spec.u))
+	for line: Array in Stage4.TRAPS:
+		for i in line.size():
+			_traps.append({"d": line[i], "next": _traps.size() + 1 if i + 1 < line.size() else -1, "logs": []})
+			for side: float in [-1.0, 1.0]:
+				var at := SwingLogs.hang(side, SwingLogs.COCKED)
+				var log := add("hung_log", line[i], at.x, 0.0, 0 if side < 0.0 else 1)
+				log.set_meta("y", stage.height(line[i], 0.0) + at.y - SwingLogs.RADIUS)
+				log.set_meta("trap", _traps.size() - 1)
+				_traps[-1].logs.append(log)
+				toys.append(log)
+				if i == 0:
+					_point_at(log, 4.4)
+	for i in Stage4.BURNS.size():
+		var burn: Dictionary = Stage4.BURNS[i]
+		var dump := add("fuel_dump", burn.d, burn.u, PI, i)
+		dump.set_meta("washout", {"look": "fire", "from": Vector2(burn.d, burn.u), "flow": Vector2(1.0, 0.0), "length": burn.length, "half": burn.half, "depth": 1.7})
+		_point_at(dump, 7.0)
+	for i in Stage4.JAMS.size():
+		var jam: Vector2 = Stage4.JAMS[i]
+		var wall := add("log_jam", jam.x, jam.y, signf(jam.y) * PI * 0.5, i)
+		wall.set_meta("y", stage.height(jam.x, jam.y) - 0.6)
+		wall.set_meta("washout", {"from": Vector2(jam.x, jam.y), "flow": Vector2(0.0, -signf(jam.y)), "length": absf(jam.y) + 34.0, "half": Stage4.JAM_HALF, "depth": 2.6})
+		_point_at(wall, 10.4)
+	for row: Array in Stage4.GIANTS:
+		var points: Array[Vector2] = []
+		points.assign(row)
+		add_row("kapok", points)
+
+
+## Lets the man-trap `index` go, with the ones on the same line after it. Its two hung logs come down as moving ones.
+func _spring(index: int) -> void:
+	var trap: Dictionary = _traps[index]
+	if trap.has("sprung"):
+		return
+	trap.sprung = true
+	for log: Spec in trap.logs:
+		_destroy_spec(log)
+		if is_instance_valid(log.node):
+			log.node.queue_free()
+	SwingLogs.spring(trap.d, _spring.bind(trap.next) if trap.next >= 0 else Callable())
 
 
 ## A strangler fig lies across the road at each hump: a drift up the roots hops it.
@@ -1536,7 +1587,7 @@ func _instantiate(spec: Spec) -> void:
 		prop.burnable = cfg[4]
 		prop.score = cfg[5]
 		prop.explosive = cfg[6]
-		prop.blast_size = {"barrel": 4.0, "gas_pump": 8.0, "tanker": 11.0, "mine": 6.5, "mine_barge": 24.0}.get(spec.kind, 4.5)
+		prop.blast_size = {"barrel": 4.0, "gas_pump": 8.0, "tanker": 11.0, "mine": 6.5, "mine_barge": 24.0, "fuel_dump": 9.0}.get(spec.kind, 4.5)
 		if cfg[7]:
 			prop.rubble_mesh = PropKit.mesh("rubble", spec.variant)
 		prop.falls = spec.kind in FALLING
@@ -1560,6 +1611,8 @@ func _instantiate(spec: Spec) -> void:
 		World.current.props.add_child(prop)
 		spec.node = prop
 		prop.died.connect(func(_prop: Entity) -> void: _destroy_spec(spec))
+		if spec.has_meta("trap"):
+			prop.springs = _spring.bind(spec.get_meta("trap"))
 		if spec.has_meta("washout"):
 			prop.died.connect(func(_prop: Entity) -> void: Washout.release(spec.get_meta("washout")))
 		if spec.group >= 0:
@@ -1647,7 +1700,11 @@ func _debris(kind: String) -> Array:
 			return [Fx.Debris.METAL, Fx.Debris.PAINT]
 		"doomed_tower":
 			return [Fx.Debris.CONCRETE, Fx.Debris.GLASS, Fx.Debris.METAL]
-		"cultivator", "barrel", "gas_pump", "tanker", "mine", "mine_barge", "gas_sphere", "sand_gate":
+		"hung_log", "log_jam":
+			return [Fx.Debris.WOOD]
+		"kapok":
+			return [Fx.Debris.WOOD, Fx.Debris.FOLIAGE]
+		"cultivator", "barrel", "gas_pump", "tanker", "fuel_dump", "mine", "mine_barge", "gas_sphere", "sand_gate":
 			return [Fx.Debris.METAL, Fx.Debris.PAINT]
 		"bale", "reeds":
 			return [Fx.Debris.STRAW]

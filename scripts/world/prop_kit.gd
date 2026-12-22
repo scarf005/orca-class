@@ -643,6 +643,138 @@ static func jungle_tree(variant: int, rng: RandomNumberGenerator) -> Mesh:
 	return b.mesh()
 
 
+## A trunk felled for a man-trap, lying along x with its base on y = 0: bark and moss, pale sawn ends, the nose it
+## strikes with cut to a point (variant 0 points to +x, 1 to -x) and two amber bands.
+static func trap_log(variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	return _trap_log_into(LowPoly.new(), variant).mesh()
+
+
+static func _trap_log_into(b: LowPoly, variant: int) -> LowPoly:
+	b.vivid = true
+	var r := SwingLogs.RADIUS
+	var half := SwingLogs.LENGTH * 0.5
+	var toward := 1.0 if variant == 0 else -1.0
+	var lie := func(x: float) -> Transform3D: return Transform3D(Basis(Vector3.BACK, -toward * PI * 0.5), Vector3(x * toward, r, 0.0))
+	b.prism(lie.call(-half + 0.3), r, SwingLogs.LENGTH - 2.4, 9, Palette.STRAW)
+	b.prism(lie.call(-half), r * 0.93, 0.32, 9, Palette.BUTTER, r * 0.93, Palette.CREAM)
+	b.prism(lie.call(half - 2.1), r, 2.1, 9, Palette.BUTTER, r * 0.42, Palette.CREAM)
+	b.glow = true
+	for x: float in [-2.6, 1.0]:
+		b.prism(lie.call(x), r * 1.07, 0.9, 9, Palette.AMBER)
+	b.glow = false
+	for k in 5:
+		var angle := TAU * k / 5.0 + 0.4
+		b.box(Transform3D(Basis(Vector3.RIGHT, angle), Vector3(-1.0 + k * 0.45, r, 0.0) + Vector3(0.0, cos(angle), sin(angle)) * r * 0.98), Vector3(1.5, 0.22, 0.8), Palette.WOOD)
+	return b
+
+
+## The same trunk hauled up at the roadside (variant 0 on the left, 1 on the right): its vines slant in to the bough it
+## will swing from and an amber rope holds it back from the trees.
+static func hung_log(variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := _trap_log_into(LowPoly.new(), variant)
+	var side := -1.0 if variant == 0 else 1.0
+	var bough := Vector3(-side * sin(SwingLogs.COCKED), cos(SwingLogs.COCKED), 0.0) * SwingLogs.VINE + Vector3.UP * SwingLogs.RADIUS
+	for x: float in [-2.4, 1.4]:
+		_beam(b, Vector3(x, SwingLogs.RADIUS * 1.9, 0.0), bough + Vector3(x * 0.5, 0.0, 0.0), 0.26, Palette.LEAF)
+	b.glow = true
+	_beam(b, Vector3(side * SwingLogs.LENGTH * 0.42, SwingLogs.RADIUS * 1.6, 0.0), Vector3(side * 13.0, 7.0, 0.0), 0.34, Palette.AMBER)
+	b.glow = false
+	return b.mesh()
+
+
+## The vines one log hangs by, from the bough at the origin down to its top.
+static func log_vines(_variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	for x: float in [-2.4, 1.4]:
+		_beam(b, Vector3(x * 0.5, 0.0, 0.0), Vector3(x, -SwingLogs.VINE + SwingLogs.RADIUS * 0.9, 0.0), 0.26, Palette.LEAF)
+		for k in 4:
+			var t := 0.2 + 0.2 * k
+			b.blob(_xf(Vector3(lerpf(x * 0.5, x, t), -SwingLogs.VINE * t, 0.0)), 0.42, Palette.MOSS, 0, 0.3, k)
+	return b.mesh()
+
+
+## Drums of flame fuel stacked by the road under a tarpaulin pole: amber, hot rings and a flame board.
+static func fuel_dump(variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	b.box(_xf(Vector3(0.0, 0.2, 0.0)), Vector3(5.0, 0.4, 3.4), Palette.WOOD, Palette.OCHRE)
+	for at: Vector3 in [Vector3(-1.6, 0.4, -0.7), Vector3(0.0, 0.4, -0.7), Vector3(1.6, 0.4, -0.7), Vector3(-0.8, 0.4, 0.8), Vector3(0.8, 0.4, 0.8), Vector3(-0.8, 2.2, -0.4), Vector3(0.8, 2.2, -0.4), Vector3(0.0, 4.0, -0.4)]:
+		b.prism(_xf(at, variant * 0.3), 0.76, 1.76, 8, Palette.AMBER, 0.76, Palette.CREAM)
+		for ring: float in [0.3, 1.2]:
+			b.prism(_xf(at + Vector3.UP * ring), 0.82, 0.26, 8, Palette.HOT)
+	b.box(_xf(Vector3(0.0, 1.5, 1.9)), Vector3(1.8, 1.8, 0.16), Palette.WHITE)
+	b.prism(_xf(Vector3(0.0, 0.85, 2.02)), 0.55, 1.3, 4, Palette.HOT, 0.0)
+	return b.mesh()
+
+
+## Timber jammed between two boulders with the river standing behind it: a wall of crossed trunks, water spurting
+## through, held by one amber-banded key log. Faces -z.
+static func log_jam(variant: int, rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	for side: float in [-1.0, 1.0]:
+		b.blob(Transform3D(Basis().scaled(Vector3(1.0, 1.25, 1.0)), Vector3(side * 9.2, 2.6, 0.6)), 3.8, Palette.SLATE, 0, 0.3, variant + int(side) + 3)
+		b.blob(Transform3D(Basis().scaled(Vector3(1.0, 0.4, 1.0)), Vector3(side * 9.2, 6.6, 0.6)), 2.9, Palette.MOSS, 0, 0.3, variant + 7)
+	b.box(_xf(Vector3(0.0, 3.0, 2.0)), Vector3(17.0, 6.6, 2.4), Palette.TEAL, Palette.CYAN)
+	for k in 9:
+		var y := 0.6 + 0.78 * k
+		var lean := rng.randf_range(-0.16, 0.16)
+		var thick := rng.randf_range(0.5, 0.72)
+		b.prism(Transform3D(Basis(Vector3.BACK, PI * 0.5 + lean), Vector3(8.6, y - lean * 8.0, -0.2 + 0.5 * (k % 2))), thick, 17.2, 7, [Palette.STRAW, Palette.OCHRE, Palette.WOOD][k % 3], thick * 0.85, Palette.BUTTER)
+	for k in 5:
+		b.box(Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(-6.0 + 3.0 * k, 1.4 + (k * 2) % 5, -1.3)), Vector3(0.45, 2.4, 0.3), Palette.CREAM if k % 2 else Palette.CYAN)
+	# The key log stands upright in the middle and holds the rest.
+	b.prism(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0.0, -0.5, -1.7)), 0.95, 9.6, 8, Palette.STRAW, 0.8, Palette.BUTTER)
+	b.glow = true
+	for y: float in [1.6, 4.2, 6.8]:
+		b.prism(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(0.0, y, -1.7 + y * 0.12)), 1.06, 0.9, 8, Palette.AMBER)
+	b.glow = false
+	return b.mesh()
+
+
+## A kapok, the giant of the forest: finned buttress roots, a pale straight bole and a flat crown far above the rest. A
+## notch is cut in the side it falls to (-z) under two amber bands.
+static func kapok(variant: int, rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	var bark := Palette.STONE.lerp(Palette.CREAM, 0.35)
+	b.prism(_xf(Vector3.ZERO), 2.1, 38.0, 9, bark, 1.15)
+	for k in 6:
+		var angle := TAU * (k + 0.5) / 6.0
+		var out := Vector3(sin(angle), 0.0, cos(angle))
+		var side := Vector3(out.z, 0.0, -out.x) * 0.35
+		var foot := out * 5.2 - Vector3.UP * 0.8
+		var top := out * 1.5 + Vector3.UP * 8.5
+		var heel := out * 1.2 - Vector3.UP * 0.8
+		b.tri(foot, top, heel, bark.darkened(0.12), side)
+		b.tri(foot + side, top, foot - side, bark.lightened(0.1), out + Vector3.UP)
+		b.tri(foot + side, top, heel + side, bark, side)
+		b.tri(foot - side, top, heel - side, bark.darkened(0.2), -side)
+	b.box(Transform3D(Basis(Vector3.RIGHT, 0.3), Vector3(0.0, 3.6, -1.7)), Vector3(3.0, 1.5, 1.6), Palette.BUTTER, Palette.CREAM)
+	b.glow = true
+	for y: float in [9.4, 11.6]:
+		b.prism(_xf(Vector3(0.0, y, 0.0)), 2.1, 1.2, 9, Palette.AMBER)
+	b.glow = false
+	for k in 5:
+		var angle := TAU * k / 5.0 + variant
+		var out := Vector3(cos(angle), 0.0, sin(angle))
+		_beam(b, Vector3(0.0, 33.0 + k * 0.8, 0.0), out * 7.5 + Vector3.UP * 41.0, 0.9, bark)
+		b.blob(Transform3D(Basis().scaled(Vector3(1.0, 0.42, 1.0)), out * 7.0 + Vector3.UP * (41.5 + (k % 2) * 2.0)), rng.randf_range(5.4, 6.6), [Palette.LEAF, Palette.MOSS, Palette.SAGE][(k + variant) % 3], 0, 0.3, k + variant)
+	b.blob(Transform3D(Basis().scaled(Vector3(1.0, 0.4, 1.0)), Vector3(0.0, 45.0, 0.0)), 7.0, Palette.LEAF, 0, 0.3, variant)
+	return b.mesh()
+
+
+## A length of a fallen kapok's bole with its splintered pale heart showing.
+static func trunk_piece(variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	var bark := Palette.STONE.lerp(Palette.CREAM, 0.35)
+	var turn := Basis(Vector3.UP, variant * 0.8) * Basis(Vector3.BACK, PI * 0.5 + 0.1 * (variant - 1.5))
+	b.prism(Transform3D(turn, Vector3.UP * 0.9 - turn.y * 2.2), 1.3, 4.4, 8, bark, 1.15, Palette.BUTTER)
+	b.prism(Transform3D(turn, Vector3.UP * 0.9 + turn.y * 2.2), 0.8, 1.1, 5, Palette.BUTTER, 0.1)
+	b.blob(_xf(Vector3(1.2, 0.5, 1.4)), 1.2, Palette.LEAF, 0, 0.4, variant)
+	return b.mesh()
+
+
 static func palm(variant: int, rng: RandomNumberGenerator) -> Mesh:
 	var b := LowPoly.new()
 	b.prism(Transform3D(), 0.3, 7.0, 5, Palette.WOOD, 0.2)

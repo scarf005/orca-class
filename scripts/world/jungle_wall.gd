@@ -54,7 +54,7 @@ static func chunk(stage: Stage4, d0: float) -> Mesh:
 				_palm(b, local, rng, d + rng.randf_range(-6.0, 6.0), side * (limit + gap + rng.randf_range(-2.0, 18.0)))
 			for _k in 3:
 				_bush(b, local, rng, d + rng.randf_range(-6.0, 6.0), side * (limit + gap + rng.randf_range(-3.0, 16.0)))
-		if arch(d) > 0.0:
+		if arch(d) > 0.0 and not stage.kept_clear(d + 12.0, 0.0): # The sky shows over a man-trap.
 			var crown: Vector3 = local.call(d, rng.randf_range(-1.0, 1.0) * limit, 19.0 + rng.randf() * 3.0)
 			b.blob(Transform3D(Basis().scaled(Vector3(1.0, 0.45, 1.0)), crown), rng.randf_range(6.0, 9.0), DARK[rng.randi() % 3], 0, 0.3, rng.randi())
 	if absf(centre - Stage4.FORD_D) < Stage4.FORD_HALF + Stage4.BANK + CHUNK:
@@ -63,7 +63,7 @@ static func chunk(stage: Stage4, d0: float) -> Mesh:
 
 
 static func _emergent(b: LowPoly, local: Callable, rng: RandomNumberGenerator, d: float, u: float, near: float) -> void:
-	if rng.randf() > near:
+	if rng.randf() > near or (Course.stage as Stage4).kept_clear(d, u):
 		return
 	var base: Vector3 = local.call(d, u)
 	var height := rng.randf_range(17.0, 28.0)
@@ -80,6 +80,8 @@ static func _emergent(b: LowPoly, local: Callable, rng: RandomNumberGenerator, d
 
 
 static func _palm(b: LowPoly, local: Callable, rng: RandomNumberGenerator, d: float, u: float) -> void:
+	if (Course.stage as Stage4).kept_clear(d, u):
+		return
 	var base: Vector3 = local.call(d, u)
 	var height := rng.randf_range(7.0, 13.0)
 	b.prism(Transform3D(Basis(), base), 0.3, height, 5, Palette.WOOD.darkened(0.3), 0.2)
@@ -89,6 +91,8 @@ static func _palm(b: LowPoly, local: Callable, rng: RandomNumberGenerator, d: fl
 
 
 static func _bush(b: LowPoly, local: Callable, rng: RandomNumberGenerator, d: float, u: float) -> void:
+	if (Course.stage as Stage4).kept_clear(d, u):
+		return
 	var at: Vector3 = local.call(d, u, rng.randf_range(0.4, 1.4))
 	b.blob(Transform3D(Basis().scaled(Vector3(1.0, 0.7, 1.0)), at), rng.randf_range(1.4, 2.8), DARK[rng.randi() % 3].lerp(Palette.SAGE, rng.randf() * 0.35), 0, 0.35, rng.randi())
 	if rng.randf() < 0.5: # Broad leaves: banana-style blades.

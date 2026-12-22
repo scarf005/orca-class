@@ -18,6 +18,8 @@ const KINDS := {
 	"sink": ["SWALLOWED", 70.0, "GULP"],
 	"chain": ["BLOWN", 75.0, "CHAIN"],
 	"train": ["WRECKED", 90.0, "DERAIL"],
+	"swing": ["CLAPPED", 100.0, "CLAP"],
+	"wildfire": ["ROASTED", 70.0, "WILDFIRE"],
 }
 
 var weapon := ""
@@ -33,7 +35,7 @@ static func of(kind: String) -> Feat:
 
 ## The hit this stunt lands on something in its way: always the player's doing.
 func hit(damage: float, at: Vector3, direction: Vector3) -> Hit:
-	var result := Hit.make(Hit.Kind.THROWN, damage, at, direction)
+	var result := Hit.make(Hit.Kind.FIRE if weapon == "wildfire" else Hit.Kind.THROWN, damage, at, direction)
 	result.source = World.current.player
 	result.weapon = weapon
 	result.stagger = 1.5

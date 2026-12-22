@@ -16,6 +16,7 @@ var crushable := false
 var hard := false ## A solid building: the tank breaks it but loses most of its speed doing so.
 var debris: Array = [Fx.Debris.WOOD, Fx.Debris.CONCRETE] ## Fx.Debris materials it breaks into.
 var burnable := false
+var springs := Callable() ## What goes off instead of this breaking: the trap it is part of.
 var explosive := false
 var blast_size := 4.5 ## Radius of the explosion when an explosive prop goes up.
 var fungal := false ## Bursts into spores and splatter when destroyed.
@@ -380,17 +381,18 @@ func _crush_under() -> void:
 		at.y = Course.height_at(at)
 		world.fx.dust(at, 10, 4.0, Palette.MIST)
 		world.fx.debris(at, 4, debris, 8.0, 0.5, fall_dir)
-	if footprint > GIANT_REACH:
+	if footprint > GIANT_REACH or kind == "kapok":
 		_leave_rubble(foot, tip)
 	world.shake(0.6, tip)
 	Sfx.play("blast", tip, 0.0, 0.7)
 
 
-## A tower block comes to pieces where it lies: heaps of it along its length for the tank to plough through.
+## A tower block or a giant tree comes to pieces where it lies: heaps of it along its length for the tank to plough through.
 func _leave_rubble(foot: Vector3, tip: Vector3) -> void:
 	for i in RUBBLE_HEAPS:
 		var heap := Prop.new()
-		heap.setup("city_rubble", PropKit.mesh("city_rubble", i % 4), 2.5, 2.2, 10.0)
+		var piece := "trunk_piece" if kind == "kapok" else "city_rubble"
+		heap.setup(piece, PropKit.mesh(piece, i % 4), 2.5, 2.2, 10.0)
 		heap.crushable = true
 		heap.debris = debris
 		var at := foot.lerp(tip, (i + 0.5) / RUBBLE_HEAPS) + Vector3(randf_range(-3.0, 3.0), 0.0, randf_range(-3.0, 3.0))
@@ -507,6 +509,9 @@ func damage_multiplier(hit: Hit) -> float:
 
 func on_death(hit: Hit) -> void:
 	var world := World.current
+	if springs.is_valid():
+		springs.call()
+		return
 	if rolls:
 		Roller.launch(self, hit)
 		if score > 0:

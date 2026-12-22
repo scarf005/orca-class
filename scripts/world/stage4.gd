@@ -1,9 +1,9 @@
 class_name Stage4
 extends StageDef
-## A river valley the jungle has swallowed. The road winds through tight switchbacks under the canopy, crosses a
-## meadow of overgrown ruin stumps where fire runs through the brush, wades a river ford, leaps a broken bridge over
-## a gorge, climbs the one tower-walled avenue and opens on the clearing where the tracked fortress comes through
-## the trees.
+## A river valley the jungle has swallowed, and every part of it is a trap the flame crews camp under. Man-traps of
+## felled trunks hang over the road before the switchbacks, their own fuel burns off the meadow of ruin stumps, log jams
+## hold the river back above the ford, a broken bridge throws the tank over the gorge and kapoks stand notched along
+## the one tower-walled avenue, before the clearing where the tracked fortress comes through the trees.
 
 enum Section { VERGE, STUMPS, FORD, GORGE, AVENUE, CLEARING }
 
@@ -15,13 +15,14 @@ const CLEARING_D := 4500.0
 const CLEARING_RADIUS := 160.0
 const ENTRY_OUT := 80.0 ## How far outside the rim the fortress starts.
 const ENTRY_ANGLE := deg_to_rad(-50.0) ## Where the fortress breaks out of the jungle, seen from the clearing's centre: ahead and to the left.
-const STORM_D := 1750.0
+const STORM_D := 1960.0
+const SIGHT := 165.0 ## How far ahead of the tank a pack takes its place.
 ## Switchbacks, a meadow, a straight ford, the bend into the gorge, the avenue and the long straight to the clearing.
 const PLAN := [[500.0, 0.0], [260.0, 0.0], [150.0, 80.0], [80.0, 0.0], [150.0, -85.0], [80.0, 0.0], [150.0, 75.0], [60.0, 0.0], [150.0, -70.0],
 	[300.0, 0.0], [250.0, 20.0], [250.0, -20.0], [600.0, 0.0], [200.0, -60.0], [500.0, 0.0], [200.0, 60.0], [1700.0, 0.0]]
 
 const FORD_D := 2200.0
-const FORD_HALF := 32.0 ## Half the length of the ford's level bed; banks slope away over BANK on each side.
+const FORD_HALF := 62.0 ## Half the length of the ford's level bed; banks slope away over BANK on each side.
 const BANK := 26.0
 const FORD_DEPTH := 1.05
 const FORD_WATER := -0.35 ## Over the bed that leaves 0.7 m of water: wading, not swimming.
@@ -37,10 +38,31 @@ const RAMP_RISE := 8.0
 const RAMP_U := -9.0
 const RAMP_HALF := 5.0
 ## Fallen strangler figs across the road: [d, u]. Each is a low ramp a drift can hop.
-const LOGS := [[210.0, 0.0], [820.0, 4.0], [1320.0, -6.0], [1560.0, 7.0], [1790.0, -4.0]]
+const LOGS := [[500.0, 0.0], [820.0, 4.0], [1320.0, -6.0], [1560.0, 7.0], [1790.0, -4.0]]
 const LOG_LENGTH := 12.0
 const LOG_RISE := 1.5
 const LOG_HALF := 5.0
+const LOG_LANDING := 26.0 ## From a fig's roots to where the hop off it comes down.
+const LEAP_LANDING := 2997.0 ## Where a leap off the bridge comes down, on the bank or, falling short, at its foot.
+## Man-traps (see SwingLogs) by road distance; those on one line go off one after the other.
+const TRAPS := [[205.0], [400.0], [610.0, 640.0, 670.0], [3742.0, 3770.0, 3798.0]]
+## Fuel dumps: the fire runs `length` up the road from each, `half` to either side of it.
+const BURNS := [
+	{"d": 1165.0, "u": -11.0, "half": 14.0, "length": 110.0},
+	{"d": 1345.0, "u": -14.0, "half": 13.0, "length": 110.0},
+	{"d": 1372.0, "u": 14.0, "half": 13.0, "length": 110.0},
+	{"d": 1615.0, "u": 5.0, "half": 27.0, "length": 150.0},
+	{"d": 3580.0, "u": -6.0, "half": 23.0, "length": 110.0},
+]
+const JAMS := [Vector2(2164.0, 45.0), Vector2(2234.0, -45.0)] ## Log jams above the ford, to either side of the road.
+const JAM_HALF := 17.0
+## Kapoks notched to fall across the road, each onto the next: rows of (d, u).
+const GIANTS := [
+	[Vector2(2590.0, -25.0), Vector2(2618.0, 25.0)],
+	[Vector2(2694.0, 25.0), Vector2(2720.0, -25.0), Vector2(2746.0, 25.0)],
+	[Vector2(3372.0, -27.0), Vector2(3398.0, 27.0), Vector2(3424.0, -27.0), Vector2(3450.0, 27.0), Vector2(3476.0, -27.0), Vector2(3502.0, 27.0)],
+	[Vector2(3892.0, 27.0), Vector2(3918.0, -27.0), Vector2(3944.0, 27.0), Vector2(3970.0, -27.0), Vector2(3996.0, 27.0), Vector2(4022.0, -27.0), Vector2(4048.0, 27.0), Vector2(4074.0, -27.0)],
+]
 
 var _swell := make_noise(81, 0.008)
 var _roots := make_noise(83, 0.03)
@@ -303,10 +325,23 @@ func ground_color(d: float, u: float, h: float, slope: float) -> Color:
 	if gorge_depth(d, u) > 0.5:
 		return Palette.STONE.lerp(Palette.SLATE, clampf(gorge_depth(d, u) / GORGE_DEPTH, 0.0, 1.0) * 0.6).lerp(Palette.MOSS, growth * 0.25)
 	if au < lateral_limit(d) - 2.0:
-		# The road: pale laterite dust over the old asphalt, moss creeping in only at the verges and where roots lifted it.
-		var dust := Palette.OCHRE.lerp(Palette.CONCRETE, 0.2 + patch * 0.15)
-		return dust.lerp(floor_color, clampf(0.05 + growth * 0.3 + smoothstep(6.0, lateral_limit(d), au) * 0.7, 0.0, 1.0))
+		# The road: a broad strip of pale laterite dust, so whoever stands on it stands out, moss creeping in at its edges.
+		var dust := Palette.OCHRE.lerp(Palette.BUTTER, 0.45 + patch * 0.25)
+		return dust.lerp(floor_color, clampf(growth * 0.12 + smoothstep(lateral_limit(d) - 7.0, lateral_limit(d) - 1.0, au + patch * 6.0) * 0.85, 0.0, 1.0))
 	return floor_color
+
+
+## Ground the scenery leaves open so a toy is in plain view and has room to work.
+func kept_clear(d: float, u: float) -> bool:
+	var at := Vector2(d, u)
+	for line: Array in TRAPS:
+		if line.any(func(trap: float) -> bool: return d > trap - 45.0 and d < trap + 7.0 and absf(u) < 31.0):
+			return true
+	if JAMS.any(func(jam: Vector2) -> bool: return absf(d - jam.x) < 19.0 and u * signf(jam.y) > 14.0 and absf(u) < 64.0):
+		return true
+	if BURNS.any(func(burn: Dictionary) -> bool: return at.distance_to(Vector2(burn.d - 6.0, burn.u)) < 9.0):
+		return true
+	return GIANTS.any(func(row: Array) -> bool: return row.any(func(giant: Vector2) -> bool: return at.distance_to(giant) < 8.0))
 
 
 func camera_u(d: float, u: float) -> float:
@@ -323,7 +358,7 @@ func fog_tint(d: float) -> Color:
 func fog_distance(d: float) -> float:
 	match section_at(d):
 		Section.VERGE:
-			return 170.0
+			return 270.0
 		Section.STUMPS:
 			return 420.0
 		Section.FORD:
@@ -331,7 +366,7 @@ func fog_distance(d: float) -> float:
 		Section.GORGE:
 			return 330.0
 		Section.AVENUE:
-			return 260.0
+			return 330.0
 		Section.CLEARING:
 			return 420.0
 	return fog_end
@@ -366,82 +401,127 @@ func _to_horizon(event: Dictionary) -> void:
 		_to_horizon(member)
 
 
+## Where on the road's centre line a kapok at `from` comes down on its way to `to`.
+func _between(from: Vector2, to: Vector2) -> float:
+	return (from.x + to.x) * 0.5
+
+
 func events(hard: bool) -> Array[Dictionary]:
 	var e: Array[Dictionary] = []
 	var wave := func(d: float, kind: String, extra: Dictionary) -> void:
 		var event := {"d": d, "type": "wave", "kind": kind, "hard_scale": 1.0}
 		event.merge(extra)
 		e.append(event)
-	var napalm := {"napalm": true}
-
-	# Every stretch opens light, builds to a peak where flame crews overlap, and releases before the next. Plain
-	# drone swarms the tank mows down on the move run between the crews and dive in from behind under the canopy;
-	# napalm stays with the crews, or the fodder would carpet the road in fire.
+	# A pack camped at `site`, dozing until the tank comes within `wake` metres; it is in place from far off.
+	var pack := func(site: float, kind: String, count: int, extra: Dictionary) -> void:
+		var event := {"count": count, "site": site, "formation": "pins", "spacing": 4.2, "u": 0.0, "wake": 32.0, "hard_scale": 1.4}
+		event.merge(extra, true)
+		wave.call(maxf(site - SIGHT, 1.0), kind, event)
+	# A rank of them across the road, shoulder to shoulder.
+	var rank := func(site: float, kind: String, count: int, extra := {}) -> void:
+		var event := {"formation": "line", "spacing": 9.0 if kind == "crocodile" else 4.4, "wake": 18.0, "hard_scale": 1.0}
+		event.merge(extra, true)
+		pack.call(site, kind, count, event)
+	# Plain drone swarms dive in between the camps, most of them from behind under the canopy; napalm stays with the crews.
 	var swarm := func(d: float, extra: Dictionary) -> void:
 		var event := {"count": 3, "spacing": 6.0, "ahead": 70.0, "height": 5.0}
 		event.merge(extra, true)
 		wave.call(d, "fpv", event)
+	var napalm := {"napalm": true}
 
-	# The verge teaches the flame: one tank, then a walker, then where the switchbacks begin a tank with its ATGM
-	# carrier, a walker breaking out of the trees and a second tank.
+	# The verge. Someone hung trunks over the road and a patrol sleeps right under the first pair: they clap on it, tear
+	# loose and bowl over the pack behind. The second pair takes two flame tanks at once, a fig's roots throw the tank
+	# onto a third camp, and the last three go off in turn down the road. Then the switchbacks, with crews breaking cover.
+	rank.call(TRAPS[0][0] - 1.6, "ugv", 5)
+	rank.call(TRAPS[0][0] + 2.6, "ugv", 4)
+	pack.call(TRAPS[0][0] + 36.0, "ugv", 10, {})
 	wave.call(40.0, "fpv", {"height": 5.0, "props": napalm})
-	swarm.call(135.0, {"formation": "v", "u": 10.0})
-	wave.call(230.0, "crocodile", {"u": -10.0, "ahead": 70.0, "drop": "coax"})
-	swarm.call(330.0, {"formation": "behind"})
-	wave.call(430.0, "burner", {"u": 12.0, "ahead": 65.0, "squad": [
-		{"kind": "fpv", "height": 5.0, "props": napalm}]})
-	swarm.call(600.0, {"u": -10.0})
-	e.append({"d": 640.0, "type": "pickup", "id": "atgm"})
-	wave.call(700.0, "crocodile", {"u": 10.0, "ahead": 70.0, "peak": true, "squad": [
-		{"kind": "ugv", "u": -8.0, "ahead": 75.0, "props": {"weapon": "atgm"}}]})
-	wave.call(760.0, "burner", {"u": -10.0, "ahead": 35.0, "close": true})
-	wave.call(800.0, "crocodile", {"u": -12.0, "ahead": 60.0})
-	swarm.call(870.0, {"u": 10.0})
+	swarm.call(290.0, {"formation": "behind"})
+	rank.call(TRAPS[1][0], "crocodile", 2, {"drop": "coax"})
+	pack.call(TRAPS[1][0] + 36.0, "burner", 6, {"spacing": 5.0})
+	pack.call(LOGS[0][0] + LOG_LANDING - 4.0, "ugv", 6, {"spacing": 3.6, "wake": 1.0})
+	e.append({"d": 520.0, "type": "pickup", "id": "atgm"})
+	for i in 3:
+		rank.call(TRAPS[2][i], "crocodile" if i == 1 else "burner", 2 if i == 1 else 3)
+	pack.call(TRAPS[2][2] + 34.0, "ugv", 6, {"wake": 40.0})
+	wave.call(745.0, "burner", {"u": -10.0, "ahead": 35.0, "close": true})
+	pack.call(LOGS[1][0] + LOG_LANDING - 4.0, "ugv", 6, {"u": LOGS[1][1], "spacing": 3.6, "wake": 1.0})
+	wave.call(840.0, "crocodile", {"u": -10.0, "ahead": 60.0, "peak": true, "squad": [
+		{"kind": "ugv", "u": 8.0, "ahead": 75.0, "props": {"weapon": "atgm"}}]})
+	swarm.call(900.0, {"formation": "behind"})
+	wave.call(985.0, "burner", {"u": 11.0, "ahead": 40.0, "close": true})
 
-	# The meadow: flame crews work in pairs between the stumps and the brush they light carries the fire along the road.
-	swarm.call(1100.0, {"u": 10.0})
-	wave.call(1220.0, "crocodile", {"u": 0.0, "ahead": 70.0, "squad": [
-		{"kind": "fpv", "count": 2, "height": 5.0, "props": napalm}]})
-	swarm.call(1335.0, {"formation": "behind"})
+	# The meadow. The crews have dumped their fuel at the near edge of dry brush: light it and the wind takes the fire
+	# up the road through the camp beyond. One on the left, then one on each side, then a dump that burns off the whole
+	# meadow with everything they have parked on it.
+	swarm.call(1060.0, {"u": 10.0})
+	pack.call(BURNS[0].d + 32.0, "burner", 6, {"u": -11.0, "spacing": 5.0})
+	pack.call(BURNS[0].d + 66.0, "ugv", 6, {"u": -11.0})
+	wave.call(1215.0, "crocodile", {"u": 12.0, "ahead": 75.0})
+	pack.call(BURNS[1].d + 34.0, "ugv", 6, {"u": -14.0})
+	rank.call(BURNS[1].d + 72.0, "crocodile", 2, {"u": -14.0})
+	pack.call(BURNS[2].d + 34.0, "burner", 6, {"u": 14.0, "spacing": 5.0})
+	rank.call(BURNS[2].d + 72.0, "crocodile", 2, {"u": 14.0})
 	e.append({"d": 1400.0, "type": "pickup", "id": "micro", "u": -4.0})
-	wave.call(1420.0, "burner", {"u": 8.0, "ahead": 60.0, "peak": true, "drop": "micro", "squad": [
-		{"kind": "burner", "u": -12.0, "ahead": 75.0}]})
-	wave.call(1480.0, "crocodile", {"u": -12.0, "ahead": 70.0})
-	wave.call(1520.0, "crocodile", {"u": 12.0, "ahead": 80.0, "squad": [
-		{"kind": "ugv", "u": 0.0, "ahead": 90.0, "props": {"weapon": "atgm"}}]})
-	e.append({"d": 1620.0, "type": "pickup", "id": "repair", "u": 4.0})
+	swarm.call(1470.0, {"formation": "behind"})
+	wave.call(1490.0, "burner", {"u": 10.0, "ahead": 40.0, "close": true, "drop": "micro"})
+	pack.call(BURNS[3].d + 36.0, "ugv", 6, {"u": -13.0})
+	pack.call(BURNS[3].d + 40.0, "burner", 6, {"u": 12.0, "spacing": 5.0})
+	rank.call(BURNS[3].d + 74.0, "crocodile", 3, {"spacing": 14.0})
+	pack.call(BURNS[3].d + 96.0, "ugv", 6, {"u": 4.0, "spacing": 5.0})
+	pack.call(LOGS[4][0] + LOG_LANDING - 4.0, "ugv", 6, {"u": LOGS[4][1], "spacing": 3.6, "wake": 1.0})
+	e.append({"d": 1700.0, "type": "pickup", "id": "repair", "u": 4.0})
 
-	# A monsoon thickens the haze over the meadow's end and the ford. A crocodile waits in the reeds on each bank
-	# and breaks cover at close range while a walker wades in and drones chase the tank over the water.
-	e.append({"d": STORM_D, "type": "storm", "duration": 35.0})
-	swarm.call(1940.0, {"u": 10.0})
-	wave.call(2000.0, "crocodile", {"u": -12.0, "ahead": 75.0})
-	wave.call(2130.0, "crocodile", {"u": 14.0, "ahead": 42.0, "close": true, "squad": [
-		{"kind": "crocodile", "u": -14.0, "ahead": 60.0, "close": true}]})
-	wave.call(2180.0, "burner", {"u": 12.0, "ahead": 60.0, "peak": true, "squad": [
-		{"kind": "fpv", "count": 2, "height": 5.0, "props": napalm}]})
-	swarm.call(2240.0, {"formation": "behind"})
-	e.append({"d": 2450.0, "type": "pickup", "id": "era", "u": -4.0})
-	swarm.call(2470.0, {"u": -10.0})
-	wave.call(2600.0, "burner", {"u": -10.0, "ahead": 70.0, "squad": [
-		{"kind": "burner", "u": 10.0, "ahead": 85.0},
-		{"kind": "ugv", "u": 0.0, "ahead": 100.0, "props": {"weapon": "atgm"}}]})
-	e.append({"d": 2780.0, "type": "hold", "at": 2795.0, "timeout": 25.0, "reward": "repair"})
+	# The ford, in the monsoon. Two log jams hold the river back, one above each half of the crossing, and a column is
+	# wading under both.
+	swarm.call(1880.0, {"u": 10.0})
+	e.append({"d": STORM_D, "type": "storm", "duration": 22.0})
+	wave.call(1930.0, "crocodile", {"u": -12.0, "ahead": 75.0, "squad": [
+		{"kind": "fpv", "height": 5.0, "props": napalm}]})
+	rank.call(JAMS[0].x - 8.0, "burner", 5, {"spacing": 6.0})
+	rank.call(JAMS[0].x + 3.0, "crocodile", 3, {"spacing": 11.0})
+	pack.call(JAMS[1].x - 8.0, "ugv", 10, {})
+	rank.call(JAMS[1].x + 9.0, "crocodile", 2, {"spacing": 12.0})
+	swarm.call(2200.0, {"formation": "behind"})
+	wave.call(2300.0, "burner", {"u": -12.0, "ahead": 60.0, "peak": true, "squad": [
+		{"kind": "crocodile", "u": 12.0, "ahead": 75.0}]})
+	e.append({"d": 2440.0, "type": "pickup", "id": "era", "u": -4.0})
+	swarm.call(2420.0, {"u": 8.0})
 
-	# The gorge is left alone to be crossed; the avenue after it holds the densest fire of the stage.
-	swarm.call(3180.0, {"u": 10.0})
-	wave.call(3330.0, "crocodile", {"u": 10.0, "ahead": 75.0})
-	e.append({"d": 3400.0, "type": "pickup", "id": "atgm", "u": 4.0})
-	swarm.call(3450.0, {"formation": "behind"})
-	wave.call(3560.0, "burner", {"u": 0.0, "ahead": 60.0, "peak": true, "squad": [
-		{"kind": "crocodile", "u": -12.0, "ahead": 80.0},
-		{"kind": "crocodile", "u": 12.0, "ahead": 95.0}]})
-	wave.call(3620.0, "burner", {"u": 12.0, "ahead": 55.0, "squad": [
-		{"kind": "fpv", "count": 2, "height": 5.0, "props": napalm}]})
-	wave.call(3680.0, "crocodile", {"u": -8.0, "ahead": 70.0, "squad": [
-		{"kind": "ugv", "u": 8.0, "ahead": 85.0, "props": {"weapon": "atgm"}}]})
-	swarm.call(3780.0, {"u": -10.0})
-	e.append({"d": 3950.0, "type": "hold", "at": 3965.0, "timeout": 25.0, "reward": "repair"})
+	# The gorge. Two kapoks stand notched over the road, then three. The bridge throws the tank onto the
+	# camp at the foot of the far bank; a second one lies in the riverbed where the trench comes down.
+	for row in 2:
+		for i in GIANTS[row].size() - 1:
+			var under := _between(GIANTS[row][i], GIANTS[row][i + 1])
+			var kind := "crocodile" if row == 1 and i == 0 else "burner" if row == 1 else "ugv"
+			rank.call(under - 2.0, kind, 2 if kind == "crocodile" else 4)
+			rank.call(under + 3.0, "ugv", 3)
+	swarm.call(2640.0, {"formation": "behind"})
+	e.append({"d": 2780.0, "type": "pickup", "id": "repair", "u": -9.0})
+	pack.call(LEAP_LANDING - 5.0, "ugv", 10, {"u": RAMP_U - 2.0, "spacing": 3.8, "wake": 1.0})
+	pack.call(GORGE_LIP + 26.0, "burner", 6, {"u": 11.0, "spacing": 4.4, "wake": 22.0})
+	swarm.call(3080.0, {"u": 10.0})
+	wave.call(3110.0, "crocodile", {"u": 10.0, "ahead": 75.0})
+
+	# The avenue. Six kapoks in a zigzag bring each other down on a camp apiece, another dump burns the street, three
+	# man-traps clap their way up it, and the last eight take the rest of the army.
+	e.append({"d": 3250.0, "type": "pickup", "id": "atgm", "u": 4.0})
+	for row in [2, 3]:
+		for i in GIANTS[row].size() - 1:
+			var under := _between(GIANTS[row][i], GIANTS[row][i + 1])
+			var kind: String = ["ugv", "burner", "crocodile"][i % 3]
+			rank.call(under - 2.0, kind, 2 if kind == "crocodile" else 4)
+			if kind == "ugv":
+				rank.call(under + 3.0, "ugv", 3)
+	swarm.call(3480.0, {"formation": "behind"})
+	pack.call(BURNS[4].d + 34.0, "ugv", 6, {"u": -8.0})
+	pack.call(BURNS[4].d + 40.0, "burner", 3, {"u": 11.0, "spacing": 5.0})
+	rank.call(BURNS[4].d + 76.0, "crocodile", 2, {"spacing": 14.0, "peak": true})
+	for i in 3:
+		rank.call(TRAPS[3][i], "burner" if i == 1 else "crocodile", 3 if i == 1 else 2)
+	pack.call(TRAPS[3][2] + 32.0, "ugv", 6, {"wake": 40.0})
+	swarm.call(3830.0, {"formation": "behind"})
+	e.append({"d": 3850.0, "type": "pickup", "id": "repair", "u": 4.0})
 
 	# The clearing: refit, then the trees go down.
 	e.append({"d": CLEARING_D - 260.0, "type": "checkpoint", "name": "boss"})
@@ -460,7 +540,7 @@ func events(hard: bool) -> Array[Dictionary]:
 				if not beside_tank(member):
 					member.ahead = 65.0
 	for event in e:
-		if event.type == "wave":
+		if event.type == "wave" and not event.has("site"):
 			_to_horizon(event)
 	e.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.d < b.d)
 	return e

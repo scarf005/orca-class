@@ -102,7 +102,7 @@ func test_the_script_ends_with_the_checkpoint_refit_and_the_fortress() -> void:
 func test_every_hunter_wave_is_flame_crews_with_at_most_two_escorts_and_the_swarms_between_carry_no_napalm() -> void:
 	var flame := ["crocodile", "burner", "napalm"]
 	for event in Stage4.new().events(false):
-		if event.type != "wave":
+		if event.type != "wave" or event.has("site"): # The camps at fixed sites are fodder for the traps.
 			continue
 		if event.kind == "fpv" and event.get("count", 1) > 1:
 			check(not event.get("props", {}).get("napalm", false), "the swarm at d=%d is plain drones" % event.d)

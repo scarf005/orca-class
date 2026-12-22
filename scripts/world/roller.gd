@@ -8,7 +8,7 @@ extends Node3D
 const KINDS := {
 	"silage": {"radius": 1.9, "half": 1.9, "explodes": 0.0},
 	"gas_sphere": {"radius": 3.4, "half": 3.4, "explodes": 13.0},
-	"log": {"radius": 1.1, "half": 6.5, "explodes": 0.0},
+	"log": {"radius": SwingLogs.RADIUS, "half": SwingLogs.LENGTH * 0.5, "explodes": 0.0},
 }
 const DAMAGE := 400.0
 const RAM_SPEED := 1.6 ## A ram sends it off at this many times the tank's own speed.
@@ -49,23 +49,29 @@ var _pins: Array[Dictionary] = [] ## Bodies about to be knocked over by a flying
 
 ## Sets the resting prop's own ball rolling the way `hit` pushed it.
 static func launch(prop: Prop, hit: Hit) -> Roller:
-	var roller := Roller.new()
-	roller.kind = prop.kind
+	var roller := loose(prop.kind, prop.get_node("Mesh") as MeshInstance3D, Vector2.ZERO)
 	roller.life = prop.get_meta("life", LIFE)
-	roller._shape = KINDS[prop.kind]
+	roller._push(hit)
+	return roller
+
+
+## Lets `mesh`, a body of this `kind` resting on its own origin, go at `pace` along and across the road.
+static func loose(kind: String, mesh: MeshInstance3D, pace: Vector2) -> Roller:
+	var roller := Roller.new()
+	roller.kind = kind
+	roller._shape = KINDS[kind]
+	roller.speed = pace
 	World.current.add_child(roller)
-	roller.at = Course.to_course(prop.global_position)
-	roller._ground = Course.height(roller.at.x, roller.at.y)
-	roller._y = maxf(prop.global_position.y, roller._ground)
-	var mesh := prop.get_node("Mesh") as MeshInstance3D
 	var pose := mesh.global_transform
+	roller.at = Course.to_course(pose.origin)
+	roller._ground = Course.height(roller.at.x, roller.at.y)
+	roller._y = maxf(pose.origin.y, roller._ground)
 	roller.global_position = Course.to_world(roller.at.x, roller.at.y, roller._y + roller._shape.radius)
 	roller.add_child(roller._spin)
 	mesh.reparent(roller._spin, false)
 	mesh.transform = Transform3D(Basis(), Vector3.DOWN * float(roller._shape.radius))
 	mesh.visibility_range_end = 0.0
 	roller._spin.basis = Basis(Vector3.UP, roller._yaw()).inverse() * pose.basis
-	roller._push(hit)
 	return roller
 
 

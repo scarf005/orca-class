@@ -608,7 +608,7 @@ func soft_death(hit: Hit) -> void:
 		world.spawn_pickup(drop, hit_center() + Vector3.UP)
 
 
-const FLINGS := ["roller", "stomp", "washout", "bulge"] ## Stunts that send a body flying whole.
+const FLINGS := ["roller", "stomp", "washout", "bulge", "swing"] ## Stunts that send a body flying whole.
 
 
 ## Readies the model to outlive its owner: its hit flash cannot expire once the entity stops ticking, and remains are
