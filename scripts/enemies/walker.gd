@@ -83,7 +83,7 @@ func build() -> void:
 	_eye_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_eye_material.albedo_color = Palette.HOT
 	eye.material_override = _eye_material
-	eye.position = Vector3(0, 0.75, -0.9)
+	eye.position = Vector3(0, 0.76, -1.29)
 	_body.add_child(eye)
 	# Arm gun on the right, missile pod on the left shoulder.
 	_arm.position = Vector3(0.85, 0.55, 0)

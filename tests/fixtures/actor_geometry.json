@@ -526,40 +526,40 @@
     },
     "walker": {
       "arm": {
-        "triangles": 48,
-        "sha256": "857c91666f074760acc3ec33c56401f128c37427d25848218c5bd9afe95d97f2"
+        "triangles": 184,
+        "sha256": "04eb184c7bf7abbe8d4911b270bdb62b7975d159d8d47c67ded9ec40f7175c63"
       },
       "body": {
-        "triangles": 84,
-        "sha256": "a457da448768b1a86e928b4c81b23401eb4f8ce33dc2de80543d81a641195106"
+        "triangles": 400,
+        "sha256": "e5c3e71bed2818100a6e0ca9463b289a7788995bccda7d64c815e8ae2300d670"
       },
       "eye": {
-        "triangles": 12,
-        "sha256": "a29340ea29f1ea06992c76b8ff16340002cf654f93bbf44ac4f56d0364c02ed0"
+        "triangles": 52,
+        "sha256": "4d8734c78a24cf755dfc5a48602042cce5c01f2ef33afe146c15655c5d272808"
       },
       "foot": {
-        "triangles": 12,
-        "sha256": "819c21e82fd59e81437cbd118c91f4bba38595dc4c1e7549d6848cacad266fee"
+        "triangles": 140,
+        "sha256": "28425cc34821c6f8747d9bcd4fe2b9aa1fd31eb3b0c6aae52970d8ef4cf9e2aa"
       },
       "lid": {
-        "triangles": 24,
-        "sha256": "4edc37e3816ca9e0317f7eb185fe7b0fb4b12c6656d768e4018b2eacd5ff01e5"
+        "triangles": 22,
+        "sha256": "5fee65c040bdd23ee9373f2dab99df9f2ed1f4a83b3e38594ec640338787f305"
       },
       "pod": {
-        "triangles": 60,
-        "sha256": "727dcd5dd2bb2a6870e170126bd9d2c65e0fbeea468ec24f1bee1a7754c2f659"
+        "triangles": 264,
+        "sha256": "2353db6f175198d179ecbbf8b76ff293e4fa3d8660f7a310d73e7710478268c5"
       },
       "shin": {
-        "triangles": 32,
-        "sha256": "2a56563dc73b1da49d6dda9d7c66e3dbb2a57e42dfffccac08d231293ed28530"
+        "triangles": 104,
+        "sha256": "5cbb2ca50ab3e2c00b5195d451bea1c589b2deb126237a96862acc2ae9b8e0ef"
       },
       "thigh": {
-        "triangles": 32,
-        "sha256": "a4b9515261c792acbf410bfe5b33d261d224c2fef0d9d8e537ae87f424a7106d"
+        "triangles": 96,
+        "sha256": "5b061a02c31f345ee328afd4723005659555230418a29625e9071b2846fc12f5"
       },
       "wheels": {
-        "triangles": 64,
-        "sha256": "8ba998242eb1b602457224bfa02e5e5ffb8dd411381ab50199b782dfe594ec15"
+        "triangles": 112,
+        "sha256": "888eed657f174e7094c28ee561cca30307968dd4129353be0b66d62d304c7393"
       }
     },
     "wing": {
