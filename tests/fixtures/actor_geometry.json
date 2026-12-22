@@ -103,25 +103,37 @@
       }
     },
     "crawler": {
-      "body_base": {
-        "triangles": 80,
-        "sha256": "90b13fb6ccdc702606ca3ff9caac7936766eb8205b88233a1461c208a97ed166"
+      "body": {
+        "triangles": 636,
+        "sha256": "5f57551578691a71f2404d2ece04291db870c1b002896879b5a9290e78ee1f95"
       },
-      "crown_base": {
-        "triangles": 20,
-        "sha256": "d5f3bcc13c73084d0fe5279843aa7c7ca4ea8e01121ebfcd27b6a9ee3fd06b4e"
+      "gaster": {
+        "triangles": 342,
+        "sha256": "afc0be5d40e5ad5ed13453d630cc21f37e5b19bf7c09b8e518995089dd30f9a5"
       },
-      "leg_left": {
-        "triangles": 16,
-        "sha256": "8f480e125398cf993da69984bd52767cd664d798fea3db908e52d478eee5c2bc"
+      "leg_front_left": {
+        "triangles": 84,
+        "sha256": "25caa1cd0d5d6c4d8425215843573e7d35d4ccf59b8de8737d93a4a609153567"
       },
-      "leg_right": {
-        "triangles": 16,
-        "sha256": "93bd9b6e00b0fc0bff00b034f8ab81b64e493633a3cdfbdf7c76c500c28af7b6"
+      "leg_front_right": {
+        "triangles": 84,
+        "sha256": "287019c9e43f2d07dda4a98cd8acf64e0a4e04800690513cd362a2de7d1aaa63"
       },
-      "spot": {
-        "triangles": 20,
-        "sha256": "3a6ba4de0e500b49ec50ddf87e80de22733f97db82308ee445519fd669c89138"
+      "leg_mid_left": {
+        "triangles": 84,
+        "sha256": "ee89463af7e467591cf10675639f20d20b63ef8b07d7262e6f486b209058d28b"
+      },
+      "leg_mid_right": {
+        "triangles": 84,
+        "sha256": "dacd01c70178c3ae03dcc4ba405b12494c6f5befdbb0b01bc101b16edd4e245e"
+      },
+      "leg_rear_left": {
+        "triangles": 84,
+        "sha256": "e8dd878060232951418c26b98a6ce5ea8e1e51f2bbad9a2634f4b4ea8a338f3a"
+      },
+      "leg_rear_right": {
+        "triangles": 84,
+        "sha256": "317f9e913be422dd6403b1d776522defd004e2258496217a5eee21953890e3ee"
       }
     },
     "flare": {
@@ -798,10 +810,6 @@
     }
   },
   "samples": {
-    "crawler/random_body": {
-      "triangles": 200,
-      "sha256": "379fc3c2ab5e1925968c539281f9ea7400c28a2cae11df87eaddae7290c28889"
-    },
     "gunship/random_fungus_0": {
       "triangles": 20,
       "sha256": "f7c72de538626549efb63a40c44e16609ea0ad1de14ad8e8c9e10312978e27ab"

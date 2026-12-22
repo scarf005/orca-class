@@ -102,7 +102,7 @@ func test_all_production_variants_share_imported_static_parts() -> void:
 func test_random_bodies_preserve_seeded_geometry_flat_normals_and_variation() -> void:
 	var world := stage()
 	var fixture := _fixture()
-	for actor in ["crawler", "gunship"]:
+	for actor in ["gunship"]:
 		var first := {}
 		for seed_value in [int(fixture.seed), 54321]:
 			seed(seed_value)

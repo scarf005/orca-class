@@ -32,15 +32,14 @@ from Godot's importer and release builds. Commit both the edited `.blend` and it
   tangents. Normals pass through the native Blender/glTF/Godot normal encodings.
 - Shared parts (tracks, wheels, rotor blades) have one mesh datablock; runtime
   instances reuse the same imported Mesh. Alternate weapons have separate objects
-  in the same file. Crawler assembly previews show the unit surfaces before their
-  random displacement; gameplay poses the tank's tail.
+  in the same file. Gameplay poses the tank's tail.
 
 ## Coverage
 
 | Source | Representations |
 | --- | --- |
 | tank | Hull, tracks, turret, barrel, RWS, FCS; 8/15/20 mm coax; five tail segments and knuckles, palm, left/right flukes |
-| crawler | Left/right legs; unit body/crown/spot surfaces for per-spawn deformation |
+| crawler | Stage 1 zombie ant after Camponotus and the honeypot ants, with an Ophiocordyceps stalk: head and thorax, balloon gaster swelling from the petiole, front/mid/rear legs per side |
 | spitter | Root base, stalk, sac |
 | ugv | Gun/ATGM and supply hulls, turret, both barrels, eye |
 | walker | Gun/missile variants share body, eye, arm, pod/lid, thighs/shins/feet/wheels |
@@ -67,7 +66,7 @@ from Godot's importer and release builds. Commit both the edited `.blend` and it
 | borer | Stage 3 pit mid-boss, a tunnel-boring machine grown into a giant centipede: shield head with capsule, forcipules and antennae; spoked cutterhead; machine-ring segment, tergite plate, left/right legs, spore pod, fungus growth, caudal legs |
 | hi_mo | Stage 2 bay boss, a wheeled quadruped after the Project Landsword crawler and the HAL-X10: shark-mouthed hull with sensor dome and hip housings; left/right armour plates, chin gun, rail cannon turret, missile block; thigh and shin per corner (fl, fr, rl, rr), wheel |
 
-Only Crawler bodies and Gunship fungus need per-spawn mesh deformation. `ActorDeform`
+Only Gunship fungus needs per-spawn mesh deformation. `ActorDeform`
 uses the authored unit surfaces and the original random displacement, radii and
 placement; it does not regenerate primitive topology. Tail stretching, aiming,
 rotors, blinking, swelling, phase visibility and destruction still transform nodes

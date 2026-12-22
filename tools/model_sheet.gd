@@ -1,5 +1,5 @@
 extends Node
-## Poses enemies beside the tank on the flat checkered floor (10 m squares) and saves four views of each, for
+## Poses enemies beside the tank on the flat checkered floor (10 m squares) and saves five views of each, for
 ## judging silhouettes and size against the hull.
 ## Usage: just capture --resolution 960x540 -- --run=res://tools/model_sheet.gd --kind=abel,kain \
 ##        [--dist=16] [--h=4] [--far=60] [--solo] [--naval] [--out=builds/model_sheet] # --far adds a view from the chase
@@ -34,7 +34,7 @@ func run() -> int:
 		enemy.set_process(false)
 		enemy.set_physics_process(false)
 		enemy.global_position = at
-		var views := [[0.0, dist, height], [60.0, dist, height], [150.0, dist, height], [250.0, dist, height]]
+		var views := [[0.0, dist, height], [195.0, dist, height], [60.0, dist, height], [150.0, dist, height], [250.0, dist, height]]
 		if args.has("far"):
 			views.append([200.0, float(args.far), 12.5]) # From the chase camera's height.
 		for spec: Array in views:

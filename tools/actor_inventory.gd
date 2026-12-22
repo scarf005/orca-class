@@ -26,7 +26,7 @@ static func create(actor: String, variant: String) -> Entity:
 
 static func names(actor: String, variant: String) -> Array:
 	match actor:
-		"crawler": return ["random_body", "leg_left", "leg_left", "leg_left", "leg_right", "leg_right", "leg_right"]
+		"crawler": return ["body", "gaster", "leg_front_left", "leg_front_right", "leg_mid_left", "leg_mid_right", "leg_rear_left", "leg_rear_right"]
 		"spitter": return ["base", "stalk", "sac"]
 		"ugv":
 			return ["body_supply", "eye"] if variant == "supply" else ["body", "turret", "barrel_" + variant, "eye"]
