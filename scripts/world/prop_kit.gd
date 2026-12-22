@@ -1044,6 +1044,71 @@ static func pylon(_variant: int, _rng: RandomNumberGenerator) -> Mesh:
 	return b.mesh()
 
 
+## A gas sphere that has come off its legs and lies loose in the sand: white panels, a hot band round its middle and
+## flame boards all round, so its turning shows from any side. Rests on y = 0.
+static func gas_sphere(variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	var r := 3.4
+	var centre := Vector3(0.0, r, 0.0)
+	var rings := 8
+	var sectors := 12
+	var point := func(ring: int, sector: int, reach: float) -> Vector3:
+		var polar := PI * ring / rings
+		var angle := TAU * sector / sectors
+		return centre + Vector3(cos(polar), sin(polar) * cos(angle), sin(polar) * sin(angle)) * reach # The axis lies across the road.
+	var paint: Color = [Palette.HOT, Palette.CORAL, Palette.TEAL][variant % 3]
+	for ring in rings:
+		for sector in sectors:
+			var band := ring == 3 or ring == 4
+			var color: Color = (paint if sector % 2 == 0 else Palette.AMBER) if band else [Palette.WHITE, Palette.CREAM, Palette.MIST][(ring + sector) % 3]
+			var a: Vector3 = point.call(ring, sector, r)
+			var c: Vector3 = point.call(ring, sector + 1, r)
+			var d: Vector3 = point.call(ring + 1, sector + 1, r)
+			var e: Vector3 = point.call(ring + 1, sector, r)
+			var out := (a + d) * 0.5 - centre
+			if ring > 0:
+				b.tri(a, c, d, color, out)
+			if ring < rings - 1:
+				b.tri(a, d, e, color, out)
+	for side: float in [-1.0, 1.0]:
+		# A manhole at each pole and three sawn-off legs.
+		b.prism(Transform3D(Basis(Vector3.BACK, -side * PI * 0.5), centre + Vector3(side * (r - 0.15), 0.0, 0.0)), 0.9, 0.4, 8, Palette.INK)
+		for k in 3:
+			var angle := TAU * k / 3.0 + variant
+			var out := Vector3(side * 0.62, sin(angle) * 0.78, cos(angle) * 0.78).normalized()
+			b.prism(Transform3D(Basis(Quaternion(Vector3.UP, out)), centre + out * (r - 0.1)), 0.34, 0.5, 6, Palette.SLATE)
+	return b.mesh()
+
+
+## Steel sheeting driven in to hold a dune back, braced and striped, with sand already running over the top. It faces
+## +Z, the street.
+static func sand_gate(variant: int, rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	var width := 15.0
+	var piles := 12
+	var pitch := width / piles
+	for k in piles:
+		var x := (k + 0.5) * pitch - width * 0.5
+		var out := 0.35 if k % 2 == 0 else -0.1
+		var tall: float = 7.6 + [0.0, 0.5, -0.4, 0.2][(k * 3 + variant) % 4]
+		b.box(_xf(Vector3(x, tall * 0.5 - 0.6, out)), Vector3(pitch * 1.02, tall + 1.2, 0.34), [Palette.TEAL, Palette.SLATE][k % 2], Palette.CORAL if (k + variant) % 5 == 0 else Palette.MIST)
+	for y: float in [2.2, 5.4]:
+		b.box(_xf(Vector3(0.0, y, 0.75)), Vector3(width + 0.6, 0.6, 0.5), Palette.INK)
+		for k in 8:
+			b.box(_xf(Vector3((k + 0.5) * width / 8.0 - width * 0.5, y, 1.03)), Vector3(width / 16.0, 0.6, 0.1), Palette.AMBER)
+	for x: float in [-5.0, 0.0, 5.0]:
+		_beam(b, Vector3(x, 5.4, 0.9), Vector3(x, 0.0, 4.4), 0.42, Palette.HOT)
+		b.box(_xf(Vector3(x, 0.2, 4.4)), Vector3(1.3, 0.7, 1.0), Palette.CONCRETE)
+	for k in 6:
+		b.blob(_xf(Vector3(rng.randf_range(-6.4, 6.4), 7.4, -0.9)), rng.randf_range(1.1, 1.9), Palette.BUTTER if k % 2 else Palette.PEACH, 0, 0.3, k)
+	for x: float in [-3.1, 4.0]:
+		b.box(_xf(Vector3(x, 4.2, 0.62)), Vector3(0.7, 6.6, 0.2), Palette.BUTTER)
+		b.prism(_xf(Vector3(x, -0.4, 1.2)), 1.7, 1.5, 7, Palette.BUTTER, 0.1)
+	return b.mesh()
+
+
 ## A sluice gate's winding house on its two piers, the red wheel facing the road.
 static func sluice(_variant: int, _rng: RandomNumberGenerator) -> Mesh:
 	var b := LowPoly.new()

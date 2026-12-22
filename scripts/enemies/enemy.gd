@@ -28,6 +28,8 @@ var burning := 0.0
 var can_stagger := true
 var trails := false ## Flyers leave a fading trail (FlyerTrail).
 const ARRIVE_LIMIT := 5.0 ## Seconds after which a hunter that has not attacked yet becomes hittable anyway.
+const MIRE_FROM := 0.15 ## How deep in a funnel (StageDef.quicksand_at) it is caught...
+const MIRE_TIME := 1.1 ## ...and how many seconds later it is gone.
 const WADE_DEPTH := 0.45 ## How far under the surface a ground unit rides over deep water.
 var despawn_behind := 30.0 ## Removed once this far behind the rail; 0 keeps it.
 var mark_offsets: Array[float] = [] ## Ground vehicles print a line into World.enemy_marks at each of these lateral offsets.
@@ -51,6 +53,7 @@ var wakes_within := 0.0 ## Above 0 it dozes where it stands until the tank is th
 var ride: Node3D ## What it rides on, if anything: it goes where that goes and fights from there...
 var seat := Vector3.ZERO ## ...standing at this place on it.
 var startled := 0.0 ## Seconds left of the start it wakes with.
+var _mired := 0.0 ## Seconds it has been going down in quicksand.
 var _warned := false
 var ambush_host: Prop
 var _ambush_wind := -1.0
@@ -121,6 +124,10 @@ func tick(delta: float) -> void:
 	else:
 		startled = maxf(0.0, startled - delta)
 		behave(delta)
+		if not dead and can_mire():
+			_mire(delta)
+			if dead:
+				return
 	if is_instance_valid(ride):
 		global_position = ride.to_global(seat)
 	if arriving:
@@ -324,6 +331,31 @@ func sway(delta: float) -> Vector3:
 	return _sway
 
 
+## Whether quicksand takes hold of it: whatever drives or walks on the ground.
+func can_mire() -> bool:
+	return not (flying or boss or is_instance_valid(ride))
+
+
+## Quicksand holds it, drags it to the middle and pulls it under.
+func _mire(delta: float) -> void:
+	var c := Course.to_course(global_position)
+	var sand := Course.stage.quicksand_at(c.x, c.y)
+	if sand.z < MIRE_FROM:
+		_mired = maxf(0.0, _mired - delta)
+		return
+	if _mired == 0.0:
+		Sfx.play("skid", global_position, 0.0, 0.5)
+	_mired += delta
+	stagger = maxf(stagger, 0.2)
+	var k := clampf(_mired / MIRE_TIME, 0.0, 1.0)
+	global_position = Course.ground_at(c.x + sand.y * delta, c.y + sand.x * delta) + Vector3.DOWN * k * k * (death_radius + 0.8)
+	model.rotation.x = lerpf(model.rotation.x, 0.6 * k, 0.2)
+	if fmod(_mired, 0.12) < delta:
+		World.current.fx.dust(global_position + Vector3.UP * death_radius * k, 4, 1.6, Palette.STRAW)
+	if k >= 1.0:
+		Course.stage.swallow(self)
+
+
 ## Per-frame AI for subclasses. Not called while dead.
 func behave(_delta: float) -> void:
 	pass
@@ -509,6 +541,8 @@ func die(hit: Hit) -> void:
 		if lethal and lethal.kind == Hit.Kind.THROWN and lethal.source is Tank:
 			lethal.salvage = true
 		World.current.killed.emit(self, lethal)
+		if lethal and lethal.feat:
+			lethal.feat.tally(self)
 	super.die(hit)
 
 
@@ -521,6 +555,7 @@ func on_death(hit: Hit) -> void:
 	var chain := Hit.new()
 	chain.weapon = "collateral"
 	chain.source = world.player if by_player else null
+	chain.feat = hit.feat if hit else null
 	world.blast(center, death_radius * 1.4, 35.0, Team.PLAYER if by_player else Team.NEUTRAL, chain, self, [Palette.WHITE, Palette.AMBER, Palette.HOT, Palette.CORAL], push)
 	# A hull stays whole as a wreck and sheds only some of itself; an overkill (a 100 mm hit) tears
 	# off more and throws it harder. Anything without a hull goes to pieces.
@@ -573,7 +608,7 @@ func soft_death(hit: Hit) -> void:
 		world.spawn_pickup(drop, hit_center() + Vector3.UP)
 
 
-const FLINGS := ["roller", "stomp", "washout"] ## Stunts that send a body flying whole.
+const FLINGS := ["roller", "stomp", "washout", "bulge"] ## Stunts that send a body flying whole.
 
 
 ## Readies the model to outlive its owner: its hit flash cannot expire once the entity stops ticking, and remains are

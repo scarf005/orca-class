@@ -17,7 +17,7 @@ func _by_a_ramp(stage: Stage3, d: float, u: float) -> bool:
 		var s := d - stage.hill_d(index)
 		if s > -31.0 and s < Stage3.HILL_LENGTH + 25.0 and absf(u - stage.hill_side(index) * Stage3.HILL_U) < Stage3.HILL_HALF + Stage3.HILL_FLANK + 1.0:
 			return true
-	return false
+	return stage.LEAPS.any(func(leap: Dictionary) -> bool: return d > float(leap.d) - 26.0 and d < float(leap.d) + float(leap.length) + float(leap.tail) + 26.0)
 
 
 ## The share of rail distance in [from, to] where towers stand along both kerbs.
@@ -41,7 +41,7 @@ func test_only_the_avenue_is_a_corridor_of_towers() -> void:
 	Course.use(3)
 	var starts := Stage3.SECTION_STARTS
 	var avenue := _walled_share(starts[Stage3.Section.AVENUE] + 20.0, starts[Stage3.Section.PIT] - 20.0)
-	check(avenue > 0.6, "the avenue is walled with towers on both kerbs (%.0f%% of its length)" % (avenue * 100.0))
+	check(avenue > 0.4, "but for the gaps the gates stand in, the avenue is walled with towers on both kerbs (%.0f%% of its length)" % (avenue * 100.0))
 	for section in [Stage3.Section.OUTSKIRTS, Stage3.Section.PIT, Stage3.Section.CANYON, Stage3.Section.RUN]:
 		var share := _walled_share(starts[section], starts[section + 1] if section < Stage3.Section.RUN else Stage3.LENGTH)
 		check(share < 0.1, "section %d has no wall of towers (%.0f%% walled)" % [section, share * 100.0])
@@ -108,9 +108,9 @@ func test_the_hull_stays_on_the_floor_across_a_bursts_crater() -> void:
 func test_crests_throw_a_cruising_hull_only_on_the_dune_sea_and_the_pits_approach() -> void:
 	Course.use(3)
 	var stage := Course.stage as Stage3
-	for d in [100.0, 300.0, 600.0, 1600.0, 1700.0]:
+	for d in [100.0, 240.0, 600.0, 1600.0, 1700.0]:
 		check(stage.hops_at(d), "a crest at d=%d throws the tank" % d)
-	for d in [800.0, 1200.0, 1900.0, 2100.0, 2500.0, 3000.0, 3500.0, 5000.0, 7000.0]:
+	for d in [300.0, 800.0, 1200.0, 1900.0, 2100.0, 2500.0, 3000.0, 3500.0, 5000.0, 7000.0]:
 		check(not stage.hops_at(d), "a crest at d=%d leaves the tank on the ground" % d)
 
 
@@ -134,7 +134,7 @@ func _fly(world: World, from: float, to: float, u: float, sprint := 0.0) -> floa
 func _sharpest_crest(u: float) -> float:
 	var best := 0.0
 	var at := 0.0
-	for d in range(100, 600):
+	for d in range(100, 260):
 		var bend := Course.height(d + 1.0, u) + Course.height(d - 1.0, u) - 2.0 * Course.height(float(d), u)
 		if bend < best:
 			best = bend

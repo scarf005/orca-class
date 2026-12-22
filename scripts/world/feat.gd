@@ -15,6 +15,7 @@ const KINDS := {
 	"domino": ["FLATTENED", 80.0, "DOMINO"],
 	"washout": ["WASHED", 70.0, "WASHOUT"],
 	"stomp": ["STOMP", 110.0, "BIG_STOMP"],
+	"sink": ["SWALLOWED", 70.0, "GULP"],
 	"chain": ["BLOWN", 75.0, "CHAIN"],
 	"train": ["WRECKED", 90.0, "DERAIL"],
 }
@@ -36,16 +37,17 @@ func hit(damage: float, at: Vector3, direction: Vector3) -> Hit:
 	result.source = World.current.player
 	result.weapon = weapon
 	result.stagger = 1.5
+	result.feat = self
 	return result
 
 
-## Lands the hit on `enemy` and counts it if that was the end of it. Callers pick their victims before the first blow,
-## so one that a neighbour's death blast has just taken still counts.
 func strike(enemy: Entity, damage: float, direction: Vector3) -> void:
 	if not enemy.dead:
 		enemy.take_hit(hit(damage, enemy.hit_center(), direction))
-	if not enemy.dead:
-		return
+
+
+## Counts one that has died of this stunt, by its own hit or a neighbour's death blast (see Hit.feat).
+func tally(enemy: Entity) -> void:
 	count += 1
 	var world := World.current
 	Sfx.ui("combo", 2.0, 0.9 + minf(count, 10) * 0.1)

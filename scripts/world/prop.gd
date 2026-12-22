@@ -29,6 +29,7 @@ var _topple_by_player := false
 var _topple_start := Transform3D.IDENTITY
 var rubble_mesh: Mesh
 var score := 0
+var toy := false ## Something the tank is meant to set off: enemy fire leaves it to the tank.
 var rolls := false ## A ball at rest: whatever would break it sends it rolling instead (see Roller).
 var fall_dir := Vector3.ZERO ## One of a row of giants: whatever would break it tips it this way onto what stands there, and it takes the next one along.
 var feat: Feat ## What the row it belongs to has crushed so far.
@@ -250,6 +251,8 @@ func setup(kind_value: String, mesh: Mesh, footprint_value: float, height_value:
 
 ## A hit too weak for its armor or charge stage ricochets in sparks and does nothing.
 func take_hit(hit: Hit) -> void:
+	if toy and hit != null and hit.source is Enemy:
+		return
 	if Armament.stage(hit.power) < min_charge or glances(hit):
 		if not dead and hit.kind != Hit.Kind.FIRE:
 			World.current.fx.sparks(hit.position, -hit.direction, 6, Palette.WHITE, 14.0)

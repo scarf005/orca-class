@@ -338,7 +338,7 @@ func _volley(name: String, dodge: bool) -> float:
 	var wing := _wing()
 	var world := World.current
 	var tank := world.player
-	world.rail.d = Stage3.HILL_FIRST - 350.0
+	world.rail.d = Stage3.HILL_FIRST - 260.0
 	tank.course_u = 0.0
 	for _i in ceili(1.0 / STEP):
 		tank.tick(STEP)

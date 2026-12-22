@@ -18,6 +18,7 @@ var incendiary := false
 var stagger := 0.0 ## Seconds of stagger inflicted on enemies that can be staggered.
 var warhead := false ## Shaped charge (FPV, ATGM): stopped by ERA, lethal where there is none.
 var power := 0.0 ## Main-gun charge (0..1) the round was fired with.
+var feat: Feat ## The stunt with the scenery that dealt it, if any: whoever dies of it, or of the death blast of one who did, counts for that.
 var heat := 0.0 ## Heat the tank takes from this hit, even when armor turns it; flame and beam hits default to their damage.
 
 const HEAT_PER_DAMAGE := 0.01
@@ -63,4 +64,5 @@ func copy() -> Hit:
 	hit.warhead = warhead
 	hit.power = power
 	hit.heat = heat
+	hit.feat = feat
 	return hit

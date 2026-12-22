@@ -23,6 +23,11 @@ func _init() -> void:
 	weakness = {Hit.Kind.BLAST: 1.3, Hit.Kind.THROWN: 1.5}
 
 
+## It rides over quicksand on its cushion of air.
+func can_mire() -> bool:
+	return false
+
+
 func build() -> void:
 	var body := MeshInstance3D.new()
 	body.mesh = ActorMeshes.mesh("skimmer", "body")

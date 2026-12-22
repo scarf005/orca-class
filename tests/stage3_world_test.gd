@@ -10,7 +10,7 @@ func _by_a_ramp(stage: Stage3, d: float, u: float) -> bool:
 		var s := d - stage.hill_d(index)
 		if s > -31.0 and s < Stage3.HILL_LENGTH + 25.0 and absf(u - stage.hill_side(index) * Stage3.HILL_U) < Stage3.HILL_HALF + Stage3.HILL_FLANK + 1.0:
 			return true
-	return false
+	return Stage3.LEAPS.any(func(leap: Dictionary) -> bool: return d > float(leap.d) - 26.0 and d < float(leap.d) + float(leap.length) + float(leap.tail) + 26.0)
 
 
 func test_driveable_sand_gradient_stays_tank_safe() -> void:

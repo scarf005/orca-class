@@ -81,6 +81,8 @@ const PROPS := {
 	"silage": [1.9, 3.8, 8.0, false, false, 40, false, false],
 	"hothouse": [3.5, 3.4, 12.0, true, true, 25, false, false],
 	"pylon": [2.0, 28.0, 60.0, false, false, 120, false, false],
+	"gas_sphere": [3.4, 6.8, 8.0, false, false, 60, false, false],
+	"sand_gate": [7.0, 9.0, 40.0, false, false, 200, false, false],
 	"sluice": [3.4, 9.0, 40.0, false, false, 200, false, false],
 	"tanker": [2.6, 3.8, 30.0, false, false, 90, true, false],
 	"mine": [1.3, 2.8, 4.0, false, false, 20, true, false],
@@ -541,6 +543,7 @@ func _buried_city() -> void:
 		if not basin.call(float(d)):
 			add("barricade", float(d), across, yaw, variant)
 			add("city_rubble", float(d) + 20.0, u, rubble_yaw, d % 4).set_meta("y", stage.height(float(d) + 20.0, u))
+	_desert_toys(stage)
 	_dune_sea(stage)
 	_tunnel(stage)
 	_quicksand(stage)
@@ -570,6 +573,26 @@ func _buried_city() -> void:
 		var sign := add_decor(_in_sign_mesh(sign_d), sign_d, u, 0.0, stage.height(sign_d, u) + 15.0)
 		sign.set_meta("range", 700.0)
 		_blinking.append(sign)
+
+
+## The gas spheres and the sheeting that dams the desert up, on ground cleared of wrecks.
+func _desert_toys(stage: Stage3) -> void:
+	specs = specs.filter(func(spec: Spec) -> bool:
+		return spec.kind not in ["car", "bus_wreck", "barricade", "city_rubble"] or not Stage3.SPHERES.any(func(at: Vector2) -> bool: return absf(spec.d - at.x - 45.0) < 55.0))
+	for i in Stage3.SPHERES.size():
+		var at: Vector2 = Stage3.SPHERES[i]
+		var sphere := add("gas_sphere", at.x, at.y, 0.3 * i, i)
+		toys.append(sphere)
+		sphere.set_meta("life", Stage3.SPHERE_LIFE[i])
+		if i in Stage3.MARKED_SPHERES:
+			_point_at(sphere, 8.6)
+	for i in Stage3.GATES.size():
+		var gate: Vector3 = Stage3.GATES[i]
+		var u := gate.y * (stage.lateral_limit(gate.x) + Stage3.GATE_SETBACK)
+		var wall := add("sand_gate", gate.x, u, -gate.y * PI * 0.5, i)
+		wall.set_meta("y", stage.height(gate.x, u - gate.y * 4.0) - 0.4)
+		wall.set_meta("washout", stage.slide(i))
+		_point_at(wall, 10.0)
 
 
 ## The dune sea: tower tops and broken signs poking out of the sand at every distance from the road.
@@ -1522,7 +1545,10 @@ func _instantiate(spec: Spec) -> void:
 		prop.fungal = spec.kind in FUNGAL
 		prop.flattens = spec.kind == "veins"
 		prop.debris = _debris(spec.kind)
+		prop.toy = toys.has(spec)
 		prop.rolls = Roller.KINDS.has(spec.kind)
+		if spec.has_meta("life"):
+			prop.set_meta("life", spec.get_meta("life"))
 		if spec.has_meta("falls_along"):
 			prop.fall_dir = spec.get_meta("falls_along")
 		if spec.has_meta("feat"):
@@ -1621,7 +1647,7 @@ func _debris(kind: String) -> Array:
 			return [Fx.Debris.METAL, Fx.Debris.PAINT]
 		"doomed_tower":
 			return [Fx.Debris.CONCRETE, Fx.Debris.GLASS, Fx.Debris.METAL]
-		"cultivator", "barrel", "gas_pump", "tanker", "mine", "mine_barge":
+		"cultivator", "barrel", "gas_pump", "tanker", "mine", "mine_barge", "gas_sphere", "sand_gate":
 			return [Fx.Debris.METAL, Fx.Debris.PAINT]
 		"bale", "reeds":
 			return [Fx.Debris.STRAW]

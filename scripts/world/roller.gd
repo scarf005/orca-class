@@ -24,7 +24,7 @@ const SEEK_RANGE := 80.0 ## It leans toward a target this far ahead...
 const SEEK_WIDTH := 13.0 ## ...and this far to the side...
 const SEEK := 26.0 ## ...by this much sideways acceleration.
 const SMASH_LOSS := 0.75 ## Speed left after going through a solid building.
-const LIFE := 9.0
+const LIFE := 9.0 ## Seconds it rolls at most; a prop's "life" meta says otherwise.
 const PIN_REACH := 4.6 ## A small body sent flying knocks over the small ones this near it...
 const PIN_DELAY := 0.07 ## ...a moment later, and they the ones near them.
 const PIN_HP := 90.0
@@ -34,6 +34,7 @@ var kind := "silage"
 var at := Vector2.ZERO ## Road distance and lateral offset.
 var speed := Vector2.ZERO ## Along the road and across it.
 var feat := Feat.of("roller")
+var life := LIFE
 var _shape: Dictionary
 var _y := 0.0
 var _vy := 0.0
@@ -50,6 +51,7 @@ var _pins: Array[Dictionary] = [] ## Bodies about to be knocked over by a flying
 static func launch(prop: Prop, hit: Hit) -> Roller:
 	var roller := Roller.new()
 	roller.kind = prop.kind
+	roller.life = prop.get_meta("life", LIFE)
 	roller._shape = KINDS[prop.kind]
 	World.current.add_child(roller)
 	roller.at = Course.to_course(prop.global_position)
@@ -106,7 +108,7 @@ func _process(delta: float) -> void:
 	var radius: float = _shape.radius
 	_steer(delta)
 	var next := at + speed * delta
-	var limit := Course.stage.lateral_limit(next.x) + 4.0
+	var limit := Course.stage.roll_limit(next.x, _shape.half)
 	if absf(next.y) > limit and signf(speed.y) == signf(next.y):
 		speed.y *= -0.55
 		next.y = clampf(next.y, -limit, limit)
@@ -130,7 +132,7 @@ func _process(delta: float) -> void:
 	_kick()
 	if not _pins.is_empty():
 		return
-	if speed.x < STOP_SPEED or _age > LIFE or at.x < World.current.rail.d - 40.0:
+	if speed.x < STOP_SPEED or _age > life or at.x < World.current.rail.d - 40.0:
 		burst()
 
 
@@ -224,7 +226,9 @@ func _smash() -> void:
 		if prop.box_size != Vector3.ZERO or prop.min_charge > 0:
 			burst()
 			return
-		var blow := feat.hit(99999.0, prop.global_position, _direction())
+		# Another ball goes off the way the contact points, like the next one on a billiard table.
+		var push := (_direction() + (prop.global_position - global_position).normalized()).normalized() if prop.rolls else _direction()
+		var blow := feat.hit(99999.0, prop.global_position, push)
 		blow.kind = Hit.Kind.RAM
 		blow.speed = speed.x
 		prop.take_hit(blow)

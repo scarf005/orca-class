@@ -12,8 +12,8 @@ const DAMAGE := 500.0
 const STAY := 2.2 ## Seconds it lies there after the front has run out...
 const DRAIN := 1.6 ## ...and takes to sink away.
 const LOOKS := {
-	"water": {"body": Palette.TEAL, "crest": Palette.WHITE, "spray": Palette.CREAM},
-	"sand": {"body": Palette.OCHRE, "crest": Palette.BUTTER, "spray": Palette.STRAW},
+	"water": {"body": Palette.TEAL, "crest": Palette.WHITE, "spray": Palette.CREAM, "tall": 1.7},
+	"sand": {"body": Color(0.62, 0.38, 0.27), "crest": Color(0.86, 0.6, 0.36), "spray": Palette.OCHRE, "tall": 3.6},
 }
 
 var from := Vector2.ZERO ## Where it breaks out (road distance, lateral offset).
@@ -126,7 +126,7 @@ func _crest_mesh() -> Mesh:
 		var x0 := (float(i) / pieces * 2.0 - 1.0)
 		var x1 := (float(i + 1) / pieces * 2.0 - 1.0)
 		var bow := func(x: float) -> float: return x * x * 0.35
-		var tall := func(k: int) -> float: return depth * (1.7 + 0.5 * sin(k * 2.4))
+		var tall := func(k: int) -> float: return depth * float(colors.tall) * (1.0 + 0.3 * sin(k * 2.4))
 		var toe := 0.12
 		var a := Vector3(x0, 0.0, bow.call(x0) - toe)
 		var c := Vector3(x1, 0.0, bow.call(x1) - toe)
@@ -157,10 +157,25 @@ func _throw_spray(delta: float) -> void:
 		if look == "water":
 			fx.splash(p, 1.6, p.y, false)
 		else:
-			fx.dust(p, 6, 3.0, LOOKS[look].spray)
+			fx.dust(p, 5, 7.0, LOOKS[look].spray)
+			fx.dust(p + Vector3.UP * depth * 2.0, 3, 5.0, Palette.STRAW)
+
+
+## Cars, signs and barricades in its way go along.
+func _sweep_props() -> void:
+	var push := (_world(front + 6.0, 0.0) - _world(front, 0.0)).normalized()
+	var width := _spread(front)
+	for across: float in [-0.6, 0.0, 0.6]:
+		for prop: Prop in World.current.props.in_radius(_world(front, width * across), width * 0.4):
+			if (prop.crushable or prop.vehicle) and not prop.hard and not prop.dead and prop.feat == null:
+				var blow := feat.hit(DAMAGE, prop.global_position, push)
+				blow.kind = Hit.Kind.RAM
+				blow.speed = SPEED
+				prop.take_hit(blow)
 
 
 func _sweep() -> void:
+	_sweep_props()
 	for enemy: Entity in World.current.enemies.duplicate():
 		if enemy.dead or enemy.flying:
 			continue

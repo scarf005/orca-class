@@ -105,6 +105,16 @@ func quicksand_at(_d: float, _u: float) -> Vector3:
 	return Vector3.ZERO
 
 
+## Called once quicksand has pulled a ground enemy under.
+func swallow(_enemy: Enemy) -> void:
+	pass
+
+
+## How far to the side something reaching `half` to each side may roll at `d` before it bounces back (see Roller).
+func roll_limit(d: float, _half: float) -> float:
+	return lateral_limit(d) + 4.0
+
+
 ## How the lie of the road at `d` scales the rail's speed: above 1 the tank runs away downhill, below 1 it labours up.
 func pace_at(_d: float) -> float:
 	return 1.0

@@ -32,6 +32,11 @@ func _init() -> void:
 	weakness = {Hit.Kind.FIRE: 1.5, Hit.Kind.TAIL: 1.5}
 
 
+## It swims in sand.
+func can_mire() -> bool:
+	return false
+
+
 func build() -> void:
 	var body := MeshInstance3D.new()
 	body.mesh = ActorMeshes.mesh("burrower", "body")

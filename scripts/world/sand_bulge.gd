@@ -89,6 +89,13 @@ func _burst(ground: Vector3) -> void:
 	world.fx.debris(ground, 12, [Fx.Debris.DIRT], 9.0, 0.4)
 	world.shake(0.5, ground)
 	Sfx.play("blast", ground, 0.0, 0.8)
+	for enemy: Enemy in world.enemies.duplicate():
+		var c := Course.to_course(enemy.global_position)
+		if not (enemy.dead or enemy.flying or enemy.hidden or enemy.boss) and c.distance_to(site) < Stage3.BULGE_RADIUS + enemy.radius:
+			var toss := Hit.make(Hit.Kind.THROWN, DAMAGE * 40.0, enemy.hit_center(), Vector3.UP)
+			toss.source = self
+			toss.weapon = "bulge"
+			enemy.take_hit(toss)
 	if standing_on(world.player):
 		var hit := Hit.make(Hit.Kind.BLAST, DAMAGE, ground, Vector3.UP)
 		hit.source = self

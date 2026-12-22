@@ -1,16 +1,17 @@
 class_name Stage3
 extends StageDef
-## A downtown the desert has swallowed. The outskirts are an open dune sea whose crests throw the tank into the air;
-## the avenue is the one corridor of half-buried towers and ends in a tight bend; a terraforming borer's pit opens
-## beyond it, its sand bulging and bursting along the approach; the street then dives under the sand into a subway
-## tunnel between two fields of quicksand; and the last third is a dune highway at 140 km/h where the tank drifts up
-## sand ramps and leaps into the flying wing's sight.
+## A downtown the desert has swallowed. The outskirts are an open dune sea strewn with gas spheres that roll; the avenue
+## is the one corridor of half-buried towers, with the desert dammed up behind steel sheeting in the gaps, and ends in a
+## tight bend; a terraforming borer's pit opens beyond it, its sand bulging and bursting along the approach; the street
+## then dives under the sand into a subway tunnel, a bowling alley between two fields of quicksand that swallow
+## whoever drives in; and the last third is a dune highway at 140 km/h where the tank drifts up sand ramps and leaps
+## into the flying wing's sight.
 
 enum Section { OUTSKIRTS, AVENUE, PIT, CANYON, RUN }
 
 const SECTION_STARTS := [0.0, 650.0, 1550.0, 2000.0, 3300.0]
 const LENGTH := 7100.0
-const HORIZON_SHIFT := 20.0 ## Squads from ahead spawn this much farther out and walk in.
+const SIGHT := 165.0 ## Packs are in place this far ahead of the tank, out in the haze.
 const DRIFT := 9.0 ## How high the sand banks against the towers.
 const HULL_MARGIN := 3.0 ## The floor extends this far past the hull limit so the track samples at the edge never hang.
 const PIT_D := 1800.0
@@ -29,6 +30,24 @@ const HILL_HEIGHT := 12.0
 const HILL_U := 22.0 ## Lateral offset of a ramp's track.
 const HILL_HALF := 8.0 ## Half width of its track.
 const HILL_FLANK := 10.0 ## Width of the sand falling away beside the track.
+## Gas spheres that roll (see Roller): one on the first crest, six racked across the dune sea, three at the top of the
+## tunnel's slope.
+const SPHERES: Array[Vector2] = [Vector2(118.0, 0.0), Vector2(474.0, 0.0), Vector2(481.0, -4.2), Vector2(481.0, 4.2), Vector2(488.0, -8.4), Vector2(488.0, 0.0), Vector2(488.0, 8.4), Vector2(2212.0, 0.0), Vector2(2222.0, -9.0), Vector2(2222.0, 9.0)]
+const SPHERE_LIFE: Array[float] = [4.5, 3.4, 3.4, 3.4, 3.4, 3.4, 3.4, 9.0, 9.0, 9.0] ## Seconds each rolls: the first goes up on the great dune, the rack among those it is meant for.
+const MARKED_SPHERES := [0, 1, 7] ## The ones an arrow hangs over.
+## Sheet-pile walls holding the desert back: (d, side, half width of the sand they let go).
+const GATES: Array[Vector3] = [Vector3(790.0, -1.0, 20.0), Vector3(905.0, 1.0, 20.0), Vector3(1030.0, -1.0, 18.0), Vector3(1044.0, 1.0, 18.0), Vector3(1170.0, 1.0, 20.0), Vector3(1312.0, -1.0, 28.0), Vector3(2955.0, 1.0, 24.0)]
+const GATE_SETBACK := 8.0 ## From the hull's limit to the wall.
+const HEAP := 14.0 ## Height of the sand banked up behind a gate.
+## Full-width dunes that throw the tank (see StageDef.ramp_at): a track climbs `height` over `length` metres by `power`,
+## then falls away over `tail`.
+const LEAPS: Array[Dictionary] = [
+	{"d": 286.0, "length": 46.0, "half": 40.0, "flank": 16.0, "height": 8.0, "power": 2.0, "tail": 12.0},
+	{"d": 3186.0, "length": 50.0, "half": 24.0, "flank": 8.0, "height": 9.0, "power": 2.0, "tail": 10.0},
+]
+const DUNE_LANDING := 371.0 ## Where a tank at cruise comes down off the first...
+const EXIT_LANDING := 3279.0 ## ...and off the last.
+const BULGES := [Vector2(1620.0, -9.0), Vector2(1650.0, 2.0), Vector2(1676.0, 9.0)] ## Lanes the borer's sand swells under.
 const OPEN_END := 650.0 ## The dune sea closes into the avenue by here.
 const DUNE_WAVE := 64.0 ## Metres between the crests of the outskirts' dunes.
 const HOP_ZONES := [Vector2(40.0, 640.0), Vector2(1555.0, 1740.0)] ## Where a crest throws the tank: the dune sea and the pit's approach.
@@ -64,6 +83,7 @@ var _crest := make_noise(67, 0.013)
 var _ripple := make_noise(71, 0.09)
 var _grain := make_noise(73, 0.05)
 var _far := make_noise(79, 0.006)
+var _swallowed := Feat.of("sink") ## Counts what the quicksand has taken.
 var mounds: Array[Dictionary] = [] ## {d, u, swell, crater}: the live bulges, which add their sand to the ground.
 
 
@@ -151,12 +171,25 @@ func _generate_walls() -> void:
 				var gap: float = rng.randf_range(0.0, 14.0)
 				var next_d := d + (along + next_along) * 0.5 + gap
 				var inside := d - along * 0.5 >= float(section_range[0]) and d + along * 0.5 <= float(section_range[1])
-				if inside and not in_arena(d, 10.0 + along * 0.5):
+				if inside and not in_arena(d, 10.0 + along * 0.5) and not _behind_gate(d, side, 13.0 + along * 0.5):
 					var variant := _tower_kind(index, rng) + 4 * rng.randi_range(0, 3)
 					if index == Section.AVENUE:
 						_structure("city_building", d, side * (setback + across * 0.5), Vector3(across, visible + DRIFT + 6.0, along), -6.0, variant)
 				d = next_d
 				along = next_along
+
+
+## Whether (d, side) lies within `reach` metres along the road of one of the gates.
+func _behind_gate(d: float, side: float, reach: float) -> bool:
+	return GATES.any(func(gate: Vector3) -> bool: return gate.y == side and absf(d - gate.x) < reach)
+
+
+## What the gate `index` lets go when it breaks (see Washout): a slide across the whole street, carried on a little by
+## the lie of the road.
+func slide(index: int) -> Dictionary:
+	var gate: Vector3 = GATES[index]
+	var from := lateral_limit(gate.x) + 2.0
+	return {"look": "sand", "from": Vector2(gate.x, gate.y * from), "flow": Vector2(0.4, -gate.y).normalized(), "length": from * 2.0 + 6.0, "half": gate.z, "depth": 1.5}
 
 
 ## Half-buried towers leaning out of the sand beside the pit and the quicksand: landmarks, never a wall.
@@ -237,9 +270,13 @@ func height(d: float, u: float) -> float:
 		h = lerpf(h, lerpf(floor_h, 0.2, cut / TUNNEL_DEPTH), inside * cut / TUNNEL_DEPTH) - cut * inside # The tunnel floor is dead flat.
 	h += _spill(d, u)
 	h -= SINK_DEPTH * sink_at(d, u)
+	h += _heap(d, u)
 	for index in HILL_COUNT:
 		var hill := _hill(index, d, u)
 		h = lerpf(h, floor_h, hill.y) + hill.x
+	for leap in LEAPS:
+		var dune := _leap(leap, d, u)
+		h = lerpf(h, floor_h, dune.y) + dune.x
 	return lerpf(floor_h, h, smoothstep(0.0, 24.0, outside)) if outside < INF else h
 
 
@@ -249,6 +286,15 @@ func _dunes(d: float, u: float) -> float:
 	var warp := _swell.get_noise_2d(d * 0.6 + 400.0, u * 0.6) * 22.0 + u * 0.22
 	var tent := 1.0 - sqrt(pow(sin(PI * (d + warp) / DUNE_WAVE), 2.0) + 0.0144)
 	return tent * (1.6 + 1.4 * (_crest.get_noise_2d(d * 0.3, u * 0.3) * 0.5 + 0.5)) * smoothstep(20.0, 80.0, d)
+
+
+## The sand banked up behind the gates.
+func _heap(d: float, u: float) -> float:
+	var h := 0.0
+	for gate in GATES:
+		if absf(d - gate.x) < 45.0 and signf(u) == gate.y:
+			h += HEAP * exp(-pow((d - gate.x) / 15.0, 2.0)) * smoothstep(GATE_SETBACK + 1.0, GATE_SETBACK + 16.0, absf(u) - lateral_limit(gate.x)) * (1.0 - smoothstep(40.0, 80.0, absf(u) - lateral_limit(gate.x)))
+	return h
 
 
 ## The sand the drill threw up round the pit: a ring of dunes with a gate where the road enters and leaves.
@@ -289,15 +335,27 @@ func quicksand_at(d: float, u: float) -> Vector3:
 	for sink in SINKS:
 		var toward := Vector2(sink.y - u, sink.x - d)
 		var r := toward.length()
-		if r >= SINK_RADIUS or r < 0.001:
+		if r >= SINK_RADIUS:
 			continue
 		depth = maxf(depth, 1.0 - smoothstep(0.0, SINK_RADIUS, r))
-		pull += toward / r * SINK_PULL * smoothstep(SINK_RADIUS, SINK_RADIUS * 0.6, r)
+		pull += toward.normalized() * minf(r, 1.0) * SINK_PULL * smoothstep(SINK_RADIUS, SINK_RADIUS * 0.6, r)
 	return Vector3(pull.x, pull.y, depth)
+
+
+## Quicksand has pulled `enemy` under.
+func swallow(enemy: Enemy) -> void:
+	_swallowed.strike(enemy, 99999.0, Vector3.UP)
+
+
+## A ball keeps off the tunnel's walls.
+func roll_limit(d: float, half: float) -> float:
+	return minf(super(d, half), TUNNEL_HALF + HULL_MARGIN - half) if tunnel_depth(d) > TUNNEL_DEPTH * 0.5 else super(d, half)
 
 
 ## Whether a crest here throws a fast tank into the air (see Tank._leap).
 func hops_at(d: float) -> bool:
+	if LEAPS.any(func(leap: Dictionary) -> bool: return d > float(leap.d) - 24.0 and d < float(leap.d) + float(leap.length) + float(leap.tail)):
+		return false # A great dune carries it up to its own lip.
 	return HOP_ZONES.any(func(zone: Vector2) -> bool: return d >= zone.x and d <= zone.y)
 
 
@@ -336,7 +394,22 @@ func hill_point(index: int, t: float) -> Vector3:
 	return Course.ground_at(hill_d(index) + HILL_LENGTH * t, hill_side(index) * HILL_U)
 
 
+## A full-width dune at (d, u), as `_hill` gives a ramp.
+func _leap(leap: Dictionary, d: float, u: float) -> Vector2:
+	var s := d - float(leap.d)
+	var length: float = leap.length
+	if s < -24.0 or s > length + float(leap.tail) + 24.0:
+		return Vector2.ZERO
+	var across := 1.0 - smoothstep(float(leap.half), float(leap.half) + float(leap.flank), absf(u))
+	var along := pow(clampf(s / length, 0.0, 1.0), leap.power) * (1.0 - smoothstep(0.0, float(leap.tail), s - length))
+	return Vector2(float(leap.height) * along, band(s, -24.0, 0.0, length, length + float(leap.tail))) * across
+
+
 func ramp_at(d: float, u: float) -> float:
+	for leap in LEAPS:
+		var along := d - float(leap.d)
+		if along >= 0.0 and along <= float(leap.length) and absf(u) < float(leap.half):
+			return along / float(leap.length)
 	for index in HILL_COUNT:
 		var s := d - hill_d(index)
 		if s >= 0.0 and s <= HILL_LENGTH and absf(u - hill_side(index) * HILL_U) < HILL_HALF:
@@ -353,7 +426,7 @@ func ground_color(d: float, u: float, h: float, slope: float) -> Color:
 	var au := absf(u)
 	var grain := _grain.get_noise_2d(d, u)
 	var ramp := ramp_at(d, u)
-	if ramp >= 0.0:
+	if ramp >= 0.0 and d > HILL_FIRST - 1.0:
 		return Palette.CREAM if int(ramp * HILL_LENGTH / 10.0) % 2 == 0 else Palette.STONE
 	# Colours blend continuously with height, slope and grain so the facets shade softly instead of breaking into
 	# hard-edged blotches at thresholds.
@@ -465,77 +538,84 @@ func boss_music(_phase := 0) -> String:
 	return "res://assets/music/stage3_boss.ogg"
 
 
-## Pushes a wave and its squad from ahead out to the haze; pursuers from behind and flankers keep their slot.
-func _to_horizon(event: Dictionary) -> void:
-	event.ahead = event.get("ahead", 90.0) # 90 m is the director's default slot, which would pop the unit up mid-street.
-	if not beside_tank(event):
-		event.ahead += HORIZON_SHIFT
-	for member: Dictionary in event.get("squad", []):
-		_to_horizon(member)
-
-
 func events(hard: bool) -> Array[Dictionary]:
 	var e: Array[Dictionary] = []
 	var wave := func(d: float, kind: String, extra: Dictionary) -> void:
 		var event := {"d": d, "type": "wave", "kind": kind, "hard_scale": 1.0}
-		event.merge(extra)
+		event.merge(extra, true)
 		e.append(event)
+	# A pack lying at `site`, asleep until the tank comes within `wake` metres; it is in place from far off.
+	var pack := func(site: float, kind: String, count: int, extra: Dictionary) -> void:
+		var event := {"count": count, "site": site, "formation": "pins", "spacing": 4.2, "u": 0.0, "wake": 36.0, "hard_scale": 1.4}
+		event.merge(extra, true)
+		wave.call(maxf(site - SIGHT, 1.0), kind, event)
 
-	# Few hunters, each deadly, in beats: every stretch opens light, builds to a peak where hunters overlap, and
-	# releases before the next. The outskirts are open dunes, so skimmers sweep in from the flanks: a lone skimmer,
-	# a burrower to read, then a sniper, a mortar crew and a second burrower with its flankers at once.
-	wave.call(30.0, "skimmer", {"ahead": 70.0})
-	wave.call(135.0, "skimmer", {"count": 3, "formation": "v", "u": 10.0, "spacing": 7.0, "ahead": 70.0})
-	wave.call(240.0, "burrower", {"u": -17.0, "ahead": 70.0, "drop": "coax", "squad": [
-		{"kind": "skimmer", "u": 6.0, "ahead": 60.0}]})
-	wave.call(330.0, "skimmer", {"count": 2, "formation": "flank", "u": 1.0, "spacing": 10.0, "ahead": 20.0})
-	wave.call(420.0, "glinter", {"u": 21.0, "ahead": 80.0, "peak": true})
-	wave.call(450.0, "mortar", {"u": -20.0, "ahead": 85.0})
-	wave.call(480.0, "burrower", {"u": 8.0, "ahead": 60.0, "squad": [
-		{"kind": "skimmer", "count": 2, "formation": "flank", "u": -1.0, "spacing": 10.0, "ahead": 15.0}]})
+	# The dune sea. A gas sphere lies on the first crest: it runs ahead of the tank into the sleds asleep beyond it. The
+	# great dune throws the tank onto a pack in its lee. Then six spheres racked like billiard balls, with everything
+	# there is parked down the road from them: whatever breaks the rack sends all six into it.
+	pack.call(SPHERES[0].x + 98.0, "skimmer", 10, {"wake": 26.0})
+	wave.call(150.0, "skimmer", {"count": 2, "formation": "flank", "u": 1.0, "spacing": 10.0, "ahead": 30.0})
+	pack.call(DUNE_LANDING - 5.0, "ugv", 10, {"spacing": 3.6, "wake": 1.0})
+	wave.call(330.0, "skimmer", {"count": 3, "formation": "behind", "spacing": 7.0})
+	pack.call(552.0, "ugv", 6, {"u": -15.0})
+	pack.call(566.0, "skimmer", 6, {"u": 1.0})
+	pack.call(552.0, "ugv", 6, {"u": 17.0})
+	wave.call(410.0, "skimmer", {"count": 2, "formation": "flank", "u": -1.0, "spacing": 10.0, "ahead": 30.0})
+	wave.call(430.0, "mortar", {"u": 8.0, "site": 596.0})
+	wave.call(445.0, "glinter", {"u": -10.0, "site": 610.0, "peak": true})
 	e.append({"d": 640.0, "type": "pickup", "id": "atgm"})
 
-	# The avenue: a mortar crew among the towers, a Hind low over the street, then a sniper, a burrower and a
-	# mortar crew with its own sniper before the bend.
-	wave.call(700.0, "mortar", {"u": 8.0, "ahead": 80.0, "drop": "micro", "squad": [
-		{"kind": "skimmer", "u": 6.0, "ahead": 60.0}]})
-	wave.call(800.0, "skimmer", {"count": 4, "u": -10.0, "spacing": 7.0, "ahead": 70.0})
-	wave.call(900.0, "hind", {"u": 10.0, "height": 5.0, "ahead": 70.0})
-	wave.call(990.0, "skimmer", {"count": 3, "formation": "v", "spacing": 7.0, "ahead": 70.0})
-	wave.call(1040.0, "glinter", {"u": -14.5, "ahead": 80.0, "peak": true})
-	wave.call(1080.0, "burrower", {"u": 17.0, "ahead": 60.0, "squad": [
-		{"kind": "skimmer", "u": 6.0, "ahead": 60.0}]})
-	wave.call(1120.0, "mortar", {"u": 12.0, "ahead": 85.0, "squad": [
-		{"kind": "glinter", "u": -8.0, "ahead": 90.0}]})
-	wave.call(1260.0, "skimmer", {"count": 4, "formation": "v", "u": -8.0, "spacing": 7.0, "ahead": 70.0})
+	# The avenue. The desert leans on the towers and steel sheeting holds it back at five gaps between them: break one
+	# and the sand behind it crosses the street with whoever was standing there. One gate, one from the other side, a
+	# pair that clap together, and the last and widest with a whole ambush under it.
+	for i in GATES.size():
+		var gate: Vector3 = GATES[i]
+		if gate.x > SECTION_STARTS[Section.PIT] or i == 3:
+			continue
+		pack.call(gate.x + 13.0, "ugv" if i % 2 == 0 else "skimmer", 10, {"spacing": 5.0, "wake": 30.0})
+	wave.call(760.0, "mortar", {"u": -8.0, "site": GATES[1].x + 18.0, "drop": "micro"})
+	wave.call(900.0, "hind", {"u": 10.0, "height": 5.0, "ahead": 100.0})
+	wave.call(960.0, "skimmer", {"count": 3, "formation": "behind", "spacing": 7.0})
+	wave.call(1010.0, "burrower", {"u": 8.0, "ahead": 60.0})
+	wave.call(1080.0, "glinter", {"u": -12.0, "site": GATES[4].x + 26.0})
+	wave.call(1200.0, "skimmer", {"count": 4, "formation": "v", "u": 6.0, "spacing": 7.0, "ahead": 110.0})
+	wave.call(1170.0, "mortar", {"u": 9.0, "site": GATES[5].x + 14.0, "peak": true})
+	wave.call(1190.0, "glinter", {"u": -5.0, "site": GATES[5].x + 24.0})
 	e.append({"d": 1470.0, "type": "pickup", "id": "micro", "u": -4.0})
 
+	# The pit's approach: the borer's sand swells under three lanes in turn, each marked 2 s before it bursts, and each
+	# with a squad parked on it that has not noticed.
 	e.append({"d": PIT_D - 270.0, "type": "checkpoint", "name": "midboss"})
 	e.append({"d": PIT_D - 220.0, "type": "pickup", "id": "micro", "ahead": 15.0})
-	# The borer's sand swells under three lanes in turn on the way down into the pit, each marked 2 s before it bursts.
-	for bulge: Vector2 in [Vector2(1620.0, -9.0), Vector2(1650.0, 2.0), Vector2(1676.0, 9.0)]:
+	for bulge: Vector2 in BULGES:
+		pack.call(bulge.x, "ugv", 4, {"u": bulge.y, "formation": "ring", "spacing": 3.4, "wake": 8.0, "hard_scale": 1.0})
 		e.append({"d": bulge.x - BULGE_AHEAD, "type": "bulge", "u": bulge.y, "ahead": BULGE_AHEAD})
 	e.append({"d": PIT_D - 160.0, "type": "pickup", "id": "repair", "u": -4.0, "ahead": 28.0})
 	e.append({"d": PIT_D - 110.0, "type": "midboss", "kind": "borer", "ahead": 60.0, "peak": true, "hold": PIT_D - 56.0})
 
-	# The canyon: a mortar walks its shells over the first quicksand, skimmers charge up the tunnel behind the tank
-	# and down it ahead, and where the storm meets the second quicksand a Hind, a sniper, a burrower coming up
-	# behind and a mortar crew close in together.
-	wave.call(2060.0, "mortar", {"u": 8.0, "ahead": 80.0})
-	wave.call(2140.0, "skimmer", {"count": 3, "formation": "v", "spacing": 7.0, "ahead": 70.0})
-	wave.call(2330.0, "skimmer", {"count": 2, "formation": "behind", "spacing": 6.0})
-	wave.call(2420.0, "skimmer", {"count": 3, "formation": "column", "spacing": 10.0, "ahead": 70.0})
+	# The quicksand: squads parked just past each funnel come for the tank and drive straight in. Then the subway. Three
+	# spheres lie at the top of its slope and thirty pins stand along it in the dark, with a sniper at the far end. The
+	# storm meets the tank on the way out, over the second field and a fight in the dark; the last gate stands on the
+	# outside of the bend, and the last dune throws the tank out of the city under the fallen tower.
+	for i in SINKS.size():
+		pack.call(SINKS[i].x + SINK_RADIUS + 5.0, "ugv", 5, {"u": SINKS[i].y, "spacing": 3.4, "wake": 82.0})
+	wave.call(2060.0, "mortar", {"u": 8.0, "site": 2178.0})
+	for frame in 3:
+		pack.call(TUNNEL_D + 50.0 + 62.0 * frame, "ugv" if frame == 1 else "skimmer", 10, {"spacing": 3.6, "wake": 24.0, "hard_scale": 1.0})
+	wave.call(2380.0, "glinter", {"site": TUNNEL_END - 26.0})
+	wave.call(2400.0, "skimmer", {"count": 2, "formation": "behind", "spacing": 6.0})
 	e.append({"d": STORM_D, "type": "storm", "duration": 22.0})
-	wave.call(2660.0, "hind", {"u": -10.0, "height": 5.0, "ahead": 70.0, "peak": true})
-	wave.call(2700.0, "glinter", {"u": -14.5, "ahead": 80.0})
+	wave.call(2660.0, "hind", {"u": -10.0, "height": 5.0, "ahead": 90.0, "peak": true})
+	wave.call(2700.0, "glinter", {"u": -14.5, "site": 2850.0})
 	wave.call(2720.0, "burrower", {"formation": "behind"})
-	wave.call(2760.0, "mortar", {"u": 15.0, "ahead": 70.0, "squad": [
-		{"kind": "skimmer", "count": 2, "u": -6.0, "spacing": 8.0, "ahead": 60.0}]})
-	wave.call(2900.0, "skimmer", {"count": 4, "formation": "v", "spacing": 7.0, "ahead": 70.0})
-	e.append({"d": 3000.0, "type": "hold", "at": 3015.0, "timeout": 25.0, "reward": "repair"})
-	wave.call(3100.0, "burrower", {"u": 8.0, "ahead": 70.0})
-	e.append({"d": 3160.0, "type": "pickup", "id": "era", "u": -4.0})
-	e.append({"d": 3220.0, "type": "pickup", "id": "atgm", "u": 4.0})
+	var last: Vector3 = GATES[-1]
+	pack.call(last.x + 13.0, "ugv", 10, {"spacing": 5.0, "wake": 30.0})
+	wave.call(last.x - SIGHT + 20.0, "mortar", {"u": -6.0, "site": last.x + 22.0})
+	wave.call(2990.0, "skimmer", {"count": 4, "formation": "v", "spacing": 7.0, "ahead": 110.0})
+	wave.call(3040.0, "burrower", {"u": 8.0, "ahead": 80.0})
+	pack.call(EXIT_LANDING - 5.0, "ugv", 12, {"spacing": 3.6, "wake": 1.0})
+	e.append({"d": 3110.0, "type": "pickup", "id": "era", "u": -4.0})
+	e.append({"d": 3150.0, "type": "pickup", "id": "atgm", "u": 4.0})
 
 	# The run: the rail floors it to 140 km/h and the flying wing shows itself above the ramps.
 	e.append({"d": SECTION_STARTS[Section.RUN] + 20.0, "type": "checkpoint", "name": "boss"})
@@ -547,19 +627,9 @@ func events(hard: bool) -> Array[Dictionary]:
 	e.append({"d": ramps_end(), "type": "hold", "at": ramps_end() + 170.0, "timeout": 600.0})
 
 	if hard:
-		var pressure := {1120.0: {"glinter": 1}, 700.0: {"skimmer": 1}}
+		# A mortar or sniper brings two sleds in on its other side.
 		for event in e:
-			if event.type != "wave" or not event.has("squad"):
-				continue
-			for member: Dictionary in event.squad:
-				member.count = int(member.get("count", 1)) * 2 + int(pressure.get(event.d, {}).get(member.kind, 0))
-				member.u = -float(member.get("u", 0.0))
-				if not beside_tank(member):
-					member.ahead = 65.0
-				if member.kind == "ugv":
-					member.props = {"weapon": "atgm"}
-	for event in e:
-		if event.type == "wave":
-			_to_horizon(event)
+			if event.type == "wave" and event.kind in ["mortar", "glinter"] and (event.site < TUNNEL_D or event.site > TUNNEL_END):
+				event.squad = [{"kind": "skimmer", "count": 2, "u": -float(event.get("u", 0.0)), "spacing": 7.0, "ahead": 70.0}]
 	e.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.d < b.d)
 	return e
