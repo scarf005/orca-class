@@ -119,10 +119,10 @@ audio:
 # Regenerate the square stage-select map thumbnails.
 stage-thumbnails: import
     mkdir -p assets/ui
-    {{ offscreen }} {{ quote(godot) }} --display-driver x11 --path . -- --run=res://tools/capture_course.gd --stage=1 --d=700 --u=8 --h=5 --props --square --size=256 --out=assets/ui/stage1.png
-    {{ offscreen }} {{ quote(godot) }} --display-driver x11 --path . -- --run=res://tools/capture_course.gd --stage=2 --d=700 --u=0 --h=5 --props --square --size=256 --out=assets/ui/stage2.png
-    {{ offscreen }} {{ quote(godot) }} --display-driver x11 --path . -- --run=res://tools/capture_course.gd --stage=3 --d=1000 --u=0 --h=12 --props --square --size=256 --out=assets/ui/stage3.png
-    {{ offscreen }} {{ quote(godot) }} --display-driver x11 --path . -- --run=res://tools/capture_course.gd --stage=4 --d=1000 --u=0 --h=12 --props --square --size=256 --out=assets/ui/stage4.png
+    {{ offscreen }} {{ quote(godot) }} --display-driver x11 --path . -- --run=res://tools/capture_course.gd --stage=1 --d=60 --u=0 --h=6 --props --square --size=256 --out=assets/ui/stage1.png
+    {{ offscreen }} {{ quote(godot) }} --display-driver x11 --path . -- --run=res://tools/capture_course.gd --stage=2 --d=150 --u=0 --h=8 --props --square --size=256 --out=assets/ui/stage2.png
+    {{ offscreen }} {{ quote(godot) }} --display-driver x11 --path . -- --run=res://tools/capture_course.gd --stage=3 --d=420 --u=0 --h=9 --props --square --size=256 --out=assets/ui/stage3.png
+    {{ offscreen }} {{ quote(godot) }} --display-driver x11 --path . -- --run=res://tools/capture_course.gd --stage=4 --d=2550 --u=0 --h=9 --props --square --size=256 --out=assets/ui/stage4.png
 
 # Measure terrain streaming CPU timings.
 benchmark: import
