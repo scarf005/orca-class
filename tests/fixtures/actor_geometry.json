@@ -246,24 +246,24 @@
     },
     "helicopter": {
       "body": {
-        "triangles": 168,
-        "sha256": "61d6deb8d55601ed424178ed58c9b8b9589733d8623eaf99a3577917ab4a0be4"
+        "triangles": 794,
+        "sha256": "5d620f6a004f62c3a734f4f929c84152bda00100f846e5e989b53c83533da286"
       },
       "chin": {
-        "triangles": 36,
-        "sha256": "7fb44202e35d2762d78acb5b01a9b555e9b19379929de33ffe63b6042dcca01e"
+        "triangles": 104,
+        "sha256": "f7d5a536bce125c786120c5173cf126f8520f32c3359867ea60d44aa250b5de5"
       },
       "pod": {
-        "triangles": 100,
-        "sha256": "15326d929cfecd10881a6baeece830742ab4be542852f208c81dc39b02ca95a7"
+        "triangles": 196,
+        "sha256": "443ed8b7c4b0283f14aabd136ca711f7dd453e0b910bf959bda60ae702e12d15"
       },
       "rotor": {
-        "triangles": 60,
-        "sha256": "f6804ecbfd048c3b24294c7347f1e3405f88e43aee64c9c4505892a14394a3df"
+        "triangles": 96,
+        "sha256": "43918d0c6b766173aa68540337cdbe913f6caf4b3b74207920a854bc5ea9d86e"
       },
       "tail_rotor": {
-        "triangles": 48,
-        "sha256": "29c8e3194010e122fd361fbc2e2a5cb4efe384d38ff0b95c4a63761b0f6e65ab"
+        "triangles": 56,
+        "sha256": "f9a9dbbc2afef4354f35082afa14fa641b45a2fa6c6a6f27a37473126283ea1b"
       }
     },
     "husk": {
@@ -292,40 +292,40 @@
     },
     "quad_mech": {
       "body": {
-        "triangles": 96,
-        "sha256": "0436bca93784bdac1acd065f858118365fd42feda3436d5f5b976d675a2217c9"
+        "triangles": 660,
+        "sha256": "4e1d538b865e8630880311a1bf59921686ae8d9698ca549f5587153167723895"
       },
       "flak": {
-        "triangles": 108,
-        "sha256": "c29c781ea173ec8af1622aab750c3b94d51ff48f56447452ea21e30cfdf21e0d"
+        "triangles": 244,
+        "sha256": "603c57ae931ae57175c2412edc8130f300cdb8f4214646c104101e21e6389851"
       },
       "mortar": {
-        "triangles": 32,
-        "sha256": "b347b43260d752592ca7c83c686b805500d7d4c7fe1eb4b96cb8962daa15f47c"
+        "triangles": 152,
+        "sha256": "bd695b5401f00ec64aad138ee975fe3d9f3cfaf7e96877e5a882253cea80e56c"
       },
       "shin_left": {
-        "triangles": 56,
-        "sha256": "24c55546f30f70cd42344464b0bd93bd61179bd9dc8c04c0d00e48a4867c900c"
+        "triangles": 112,
+        "sha256": "25c3d63c60b1484f75d8143429617f26d9d3e2c2e8cfb9b62aeda22c6fdc590d"
       },
       "shin_right": {
-        "triangles": 56,
-        "sha256": "f3d0369ed647c6a5645387a4c740388c38efd41fc3163cf46eaccd3021270476"
+        "triangles": 112,
+        "sha256": "ccaa99fafa22fa9c77e12cd23b9d5c628a068b645702326b904860eb1b8c45b9"
       },
       "thigh_left": {
-        "triangles": 32,
-        "sha256": "6b15f8b2ba506e23d29246fbf01ddde474a412ec6eb31ca0cca0656bbb8497d8"
+        "triangles": 64,
+        "sha256": "d1d4d52892d228c8d70f3a4124cac9449fb1e2ccd2e7c460ae473b4d91cd806a"
       },
       "thigh_right": {
-        "triangles": 32,
-        "sha256": "3b57b9c37664ef44dc9a887eb5b21c70dee235110ed8f4ad2a6866b12add4089"
+        "triangles": 64,
+        "sha256": "337b8a84acb0186246d42ffb6798b44e107c745d4684efa7fc134a54e379a706"
       },
       "turret": {
-        "triangles": 32,
-        "sha256": "f566d6d38c9c4391795ed6f5cf159006bf4ff07f038202ce51dd9724a03411c5"
+        "triangles": 108,
+        "sha256": "ec97132c673272ba095f39af7eb7f15505ab746b475b32e92206ff6d5fa34ba3"
       },
       "wheel": {
-        "triangles": 32,
-        "sha256": "25f6265ecc7e5627cebee4a7ce49ec47e297460d68f289e8e93379cd5892d4e5"
+        "triangles": 104,
+        "sha256": "380152a1c474789ecbb4476cf5e443068fefbc9b6414780b426c20449e5149a7"
       }
     },
     "skimmer": {
@@ -810,6 +810,26 @@
       "wheel": {
         "sha256": "238d4578958288393572b98d96a367d266c2270e9ab9981028542d2b2f5a9893",
         "triangles": 340.0
+      }
+    },
+    "drone_boat": {
+      "body": {
+        "triangles": 274,
+        "sha256": "200932390c3759ff23742ddc60b057c3412ea8ce48344a9c2ca1711224ffda55"
+      },
+      "light": {
+        "triangles": 36,
+        "sha256": "234dda84dbc002895074be200c6332b07fe351c084ca104f223b739052f44c3d"
+      }
+    },
+    "rooftop_battery": {
+      "base": {
+        "triangles": 216,
+        "sha256": "a8e8dcffe97aaece41f725ddd87ed707a9fd7e62cb75bbfe684006a8335a5354"
+      },
+      "launcher": {
+        "triangles": 676,
+        "sha256": "884aff63bd2af91d85c6601589e3cea9eb0492d70a6e72b00ed67cae3a18ceae"
       }
     }
   },

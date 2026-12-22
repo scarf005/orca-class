@@ -40,15 +40,15 @@ from Godot's importer and release builds. Commit both the edited `.blend` and it
 | --- | --- |
 | tank | Hull, tracks, turret, barrel, RWS, FCS; 8/15/20 mm coax; five tail segments and knuckles, palm, left/right flukes |
 | crawler | Stage 1 zombie ant after Camponotus and the honeypot ants, with an Ophiocordyceps stalk: head and thorax, balloon gaster swelling from the petiole, front/mid/rear legs per side |
-| spitter | Root base, stalk, sac |
+| spitter | Earthstar (Geastrum) mortar: arched rays, collared neck, warted sac with its spout |
 | ugv | Gun/ATGM and supply hulls, turret, both barrels, eye |
 | walker | Gun/missile variants share body, eye, arm, pod/lid, thighs/shins/feet/wheels |
-| quad_mech | Flak/mortar, body/turret, left/right thighs/shins, wheel |
+| quad_mech | Black-widow gun platform: flak/mortar, body/turret, left/right thighs/shins, wheel |
 | fpv_drone | X-frame body, slung warhead, rotor and camera light |
 | uav | Bomb/strafe body and propeller; strafe gun |
 | helicopter | Body, main/tail rotors, chin gun, rocket pods |
 | tiltrotor | Body, ramp, nacelles, blades, door gun; all squad choices share geometry |
-| colossus | Body, three distinct nodes/caps, core, nine tendril segments, spike/geyser/strip/puff attack parts; all phases |
+| colossus | Stage 1 mid-boss after the fly agaric: body with cap, mouth and arms; eyes and crown bud with hoof-fungus lids; core in the throat; eight tongue links and a barbed tip; spike/geyser/strip/puff attack parts; all phases |
 | gunship | Body, masts/blades/discs, gatling balls/mounts/barrels, chin mount and canisters, flank/nose armor, racks, cannon, bay, three fungus templates; all phases |
 | flare | Decoy body: an enemy-team Entity that intercepts shells, not just a particle |
 | wing | Stage 3 boss airframe, five belly turrets sharing one hatch, dorsal launch cells, left/right engines |
@@ -65,6 +65,8 @@ from Godot's importer and release builds. Commit both the edited `.blend` and it
 | hovercraft | Stage 2 mid-boss, a Zubr-class air-cushion craft: hull with skirt, side blocks, wheelhouse and radome tower; propeller duct and rotor (three each), left/right armour plates, gun mounts, roof gun, rocket rack, laser emitters |
 | borer | Stage 3 pit mid-boss, a tunnel-boring machine grown into a giant centipede: shield head with capsule, forcipules and antennae; spoked cutterhead; machine-ring segment, tergite plate, left/right legs, spore pod, fungus growth, caudal legs |
 | hi_mo | Stage 2 bay boss, a wheeled quadruped after the Project Landsword crawler and the HAL-X10: shark-mouthed hull with sensor dome and hip housings; left/right armour plates, chin gun, rail cannon turret, missile block; thigh and shin per corner (fl, fr, rl, rr), wheel |
+| drone_boat | Stage 2 explosive skiff after the MAGURA V5: body, bow fuse lamp |
+| rooftop_battery | Stage 2 roof launcher after the Pantsir: braced base with turntable, launcher with tube packs, sensor head and radar |
 
 Only Gunship fungus needs per-spawn mesh deformation. `ActorDeform`
 uses the authored unit surfaces and the original random displacement, radii and

@@ -1285,7 +1285,7 @@ static func tanker(variant: int, _rng: RandomNumberGenerator) -> Mesh:
 static func mine(variant: int, _rng: RandomNumberGenerator) -> Mesh:
 	var b := LowPoly.new()
 	b.vivid = true
-	_mine_into(b, Vector3(0.0, 0.35, 0.0), 1.15)
+	mine_into(b, Vector3(0.0, 0.35, 0.0), 1.15)
 	if variant == 0:
 		for k in 7:
 			var z := -1.5 - k * 0.72
@@ -1293,18 +1293,19 @@ static func mine(variant: int, _rng: RandomNumberGenerator) -> Mesh:
 	return b.mesh()
 
 
-static func _mine_into(b: LowPoly, at: Vector3, r: float) -> void:
+## A horned mine; `accent` colours its band and lamp: amber for one that waits to be shot.
+static func mine_into(b: LowPoly, at: Vector3, r: float, accent := Palette.AMBER) -> void:
 	b.prism(_xf(at - Vector3.UP * r), r * 0.5, r * 0.62, 8, Palette.INK, r * 0.97)
 	b.prism(_xf(at - Vector3.UP * r * 0.38), r * 0.97, r * 0.76, 8, Palette.SLATE, r * 0.97)
 	b.prism(_xf(at + Vector3.UP * r * 0.38), r * 0.97, r * 0.62, 8, Palette.INK.lightened(0.12), r * 0.42, Palette.HOT)
-	b.prism(_xf(at - Vector3.UP * r * 0.1), r * 1.02, r * 0.2, 8, Palette.AMBER)
+	b.prism(_xf(at - Vector3.UP * r * 0.1), r * 1.02, r * 0.2, 8, accent)
 	for k in 6:
 		var angle := TAU * (k + 0.5) / 6.0
 		var out := Vector3(cos(angle) * 0.8, 0.6, sin(angle) * 0.8)
 		_beam(b, at + out * r * 0.8, at + out * r * 1.42, r * 0.16, Palette.HOT)
 	_beam(b, at + Vector3.UP * r * 0.9, at + Vector3.UP * r * 1.75, r * 0.14, Palette.ASH)
 	b.glow = true
-	b.box(_xf(at + Vector3.UP * r * 1.9), Vector3.ONE * r * 0.42, Palette.AMBER)
+	b.box(_xf(at + Vector3.UP * r * 1.9), Vector3.ONE * r * 0.42, accent)
 	b.glow = false
 
 
@@ -1319,7 +1320,7 @@ static func mine_barge(_variant: int, _rng: RandomNumberGenerator) -> Mesh:
 	for row: Array in [[1.9, [-1.7, 0.0, 1.7], [-4.2, -2.1, 0.0, 2.1]], [3.5, [-0.85, 0.85], [-3.1, -1.0, 1.1]], [5.0, [0.0], [-2.0, 0.1]]]:
 		for x: float in row[1]:
 			for z: float in row[2]:
-				_mine_into(b, Vector3(x, row[0], z), 0.95)
+				mine_into(b, Vector3(x, row[0], z), 0.95)
 	b.box(_xf(Vector3(0.0, 2.5, 5.3)), Vector3(3.2, 2.4, 2.2), Palette.CREAM, Palette.CORAL)
 	b.box(_xf(Vector3(0.0, 2.9, 4.15)), Vector3(2.6, 0.8, 0.1), Palette.INK)
 	return b.mesh()

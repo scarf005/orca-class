@@ -10,6 +10,7 @@ func _init() -> void:
 	max_hp = 4.0
 	hp = max_hp
 	radius = 0.9
+	blast_size = 0.9
 	center_height = 0.2
 	stabbable = true
 	score = 100
@@ -18,13 +19,13 @@ func _init() -> void:
 
 func build() -> void:
 	var b := LowPoly.new()
-	b.prism(Transform3D(Basis(), Vector3(0, -0.5, 0)), 0.65, 0.8, 8, Palette.DUSK, 0.8)
-	b.prism(Transform3D(Basis(), Vector3(0, 0.3, 0)), 0.8, 0.4, 8, Palette.MOSS, 0.35)
-	for i in 6:
-		var angle := TAU * i / 6.0
-		b.prism(Transform3D(Basis(Vector3.FORWARD, -0.7) * Basis(), Vector3(cos(angle) * 0.7, 0.1, sin(angle) * 0.7)), 0.12, 0.4, 5, Palette.STONE, 0.06)
+	b.vivid = true
+	PropKit.mine_into(b, Vector3.ZERO, 0.85, Palette.HOT) # The chained mines' shape, banded in the enemy's colour.
 	b.glow = true
-	b.prism(Transform3D(Basis(), Vector3(0, 0.7, 0)), 0.15, 0.12, 6, Palette.HOT)
+	for quarter in 4: # A scowl on every side.
+		var turned := Basis(Vector3.UP, quarter * PI * 0.5)
+		for side: float in [-1.0, 1.0]:
+			b.box(Transform3D(turned * Basis(Vector3.BACK, side * 0.45), turned * Vector3(side * 0.24, 0.24, 0.80)), Vector3(0.26, 0.10, 0.08), Palette.BUTTER)
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = b.mesh()
 	model.add_child(mesh)

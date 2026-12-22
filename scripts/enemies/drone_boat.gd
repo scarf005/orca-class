@@ -1,6 +1,6 @@
 class_name DroneBoat
 extends Enemy
-## Low twin-sponson explosive skiff: a weaving wake, accelerating bow flashes, then a committed ram.
+## Long, low explosive skiff: a weaving wake, accelerating bow flashes, then a committed ram.
 
 enum State { APPROACH, TELEGRAPH, RAM }
 
@@ -25,6 +25,7 @@ func _init() -> void:
 	max_hp = Armament.GUNS[8].damage * 2.0
 	hp = max_hp
 	radius = 1.1
+	blast_size = 1.5
 	center_height = 0.35
 	stabbable = true
 	score = 200
@@ -32,21 +33,11 @@ func _init() -> void:
 
 
 func build() -> void:
-	var b := LowPoly.new()
-	# Two long tapered pontoons, a low bridging deck and an exposed bow charge.
-	for side in [-1.0, 1.0]:
-		b.frustum(Transform3D(Basis(), Vector3(side * 0.65, -0.15, 0)), Vector2(0.45, 3.0), Vector2(0.3, 2.2), 0.45, Palette.INK, Palette.CORAL, Vector2(0, 0.35))
-	b.frustum(Transform3D(Basis(), Vector3(0, 0.15, 0.3)), Vector2(1.5, 1.5), Vector2(1.0, 1.0), 0.25, Palette.SLATE)
-	b.tube(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.4, -0.8)), 0.25, 0.8, 6, Palette.OCHRE)
-	b.prism(Transform3D(Basis(Vector3.RIGHT, -0.3), Vector3(0.3, 0.4, 0.8)), 0.025, 0.8, 4, Palette.INK)
 	var body := MeshInstance3D.new()
-	body.mesh = b.mesh()
+	body.mesh = ActorMeshes.mesh("drone_boat", "body")
 	model.add_child(body)
-	var lamp := LowPoly.new()
-	lamp.glow = true
-	lamp.box(Transform3D(), Vector3(0.35, 0.15, 0.08), Palette.RED)
-	_light.mesh = lamp.mesh()
-	_light.position = Vector3(0, 0.45, -1.25)
+	_light.mesh = ActorMeshes.mesh("drone_boat", "light")
+	_light.position = Vector3(0, 0.44, -1.95)
 	model.add_child(_light)
 	_motor = Sfx.loop("boat_motor", self, -8.0)
 

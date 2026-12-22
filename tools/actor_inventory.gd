@@ -7,7 +7,7 @@ const VARIANTS := {
 	"walker": ["gun", "missile"], "quad_mech": ["flak", "mortar"],
 	"fpv_drone": [""], "uav": ["bomb", "strafe"], "helicopter": [""],
 	"tiltrotor": ["", "drones", "crawlers"], "colossus": [""], "gunship": [""], "flare": [""], "wing": [""],
-	"husk": [""], "sporefly": [""], "torpedo_boat": [""], "mortar": ["", "naval"], "glinter": [""], "burrower": [""], "skimmer": [""], "crocodile": [""], "fortress": [""], "hovercraft": [""], "borer": [""], "hi_mo": [""],
+	"husk": [""], "sporefly": [""], "torpedo_boat": [""], "mortar": ["", "naval"], "glinter": [""], "burrower": [""], "skimmer": [""], "crocodile": [""], "fortress": [""], "hovercraft": [""], "borer": [""], "hi_mo": [""], "drone_boat": [""], "rooftop_battery": [""],
 }
 
 
@@ -46,6 +46,8 @@ static func names(actor: String, variant: String) -> Array:
 		"gunship":
 			return ["body", "mast", "blades", "disc", "mast", "blades", "disc", "chin_mount", "chin", "panel_left", "panel_right", "nose", "pod", "gatling_ball", "gatling_mount", "gatling_barrels", "pod", "gatling_ball", "gatling_mount", "gatling_barrels", "nose_gun", "bay", "random_fungus_0", "random_fungus_1", "random_fungus_2", "random_fungus_3", "random_fungus_4", "random_fungus_5"]
 		"flare": return ["body"]
+		"drone_boat": return ["body", "light"]
+		"rooftop_battery": return ["base", "launcher"]
 		"husk", "skimmer": return ["body"]
 		"sporefly": return ["body", "wing", "wing", "wing", "wing", "light"]
 		"torpedo_boat": return ["hull", "lamp"]

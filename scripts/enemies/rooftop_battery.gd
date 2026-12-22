@@ -23,24 +23,14 @@ func _init() -> void:
 
 func build() -> void:
 	global_position.y = CityCover.surface_at(global_position)
-	var b := LowPoly.new()
-	b.prism(Transform3D(), 1.6, 0.5, 8, Palette.STONE, 1.2)
-	for side in [-1.0, 1.0]:
-		b.box(Transform3D(Basis(), Vector3(side * 1.5, 0.7, 0)), Vector3(0.5, 0.8, 3.2), Palette.MOSS)
 	var base := MeshInstance3D.new()
-	base.mesh = b.mesh()
+	base.mesh = ActorMeshes.mesh("rooftop_battery", "base")
 	model.add_child(base)
 	_launcher.position.y = 1.2
 	model.add_child(_launcher)
-	var rack := LowPoly.new()
-	rack.box(Transform3D(), Vector3(2.1, 0.8, 2.0), Palette.SLATE)
-	rack.glow = true
-	for x in [-0.7, 0.0, 0.7]:
-		for y in [-0.2, 0.2]:
-			rack.tube(Transform3D(Basis(Vector3.UP, PI), Vector3(x, y, -0.9)), 0.16, 0.2, 6, Palette.CORAL)
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = rack.mesh()
-	_launcher.add_child(mesh)
+	var rack := MeshInstance3D.new()
+	rack.mesh = ActorMeshes.mesh("rooftop_battery", "launcher")
+	_launcher.add_child(rack)
 	_muzzle.position.z = -1.2
 	_launcher.add_child(_muzzle)
 
