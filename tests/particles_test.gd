@@ -111,20 +111,22 @@ func test_wake_throws_spray_only_while_moving() -> void:
 	fx.free()
 
 
-func test_ground_units_splash_into_the_reservoir() -> void:
-	var world := stage()
-	var dry := world.player.global_position
+func test_ground_units_splash_into_the_flooded_street() -> void:
+	var world := stage("", true, 2)
+	world.director.set_process(false)
+	world.rail.d = 100.0 # The viaduct's deck, clear of the water.
+	await frames(3)
 	world.player.wade(0.016, Vector3.ZERO, 2.0)
 	check(not world.player._wet, "the road is dry")
 	var transients := world.fx._transients.size()
-	world.rail.d = 2100.0
-	world.player.course_u = -30.0
+	world.rail.d = 380.0
 	await frames(3)
-	check(world.player.global_position.y < Stage1.WATER_LEVEL, "the tank can drive into the reservoir")
+	var surface := Water.surface_at(world.player.global_position)
+	check(world.player.global_position.y < surface, "the tank can drive into the water")
 	check(world.player._wet, "the tank knows it is wading")
 	check(world.fx._transients.size() > transients + 3, "driving in splashes and leaves a wake")
 	var drone := FpvDrone.new()
-	drone.position = Vector3(dry.x, Stage1.WATER_LEVEL - 1.0, dry.z)
+	drone.position = world.player.global_position + Vector3.DOWN
 	world.add_enemy(drone)
 	drone.wade(0.016, Vector3.ZERO, 1.0)
 	check(not drone._wet, "flying units never wade")

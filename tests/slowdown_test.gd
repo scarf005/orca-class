@@ -2,8 +2,12 @@ extends TestCase
 ## What slows the tank on the rail: solid buildings, water and mud.
 
 
-func _quiet_stage(d: float, u: float) -> World:
-	var world := stage("", false)
+const LEVEL_D := 5.0 ## The road runs level from here for longer than a recovery takes.
+const FLOODED_D := 380.0 ## Stage 2, under a shallow sheet from kerb to kerb.
+
+
+func _quiet_stage(d: float, u: float, number := 1) -> World:
+	var world := stage("", false, number)
 	world.director.events.clear()
 	world.rail.d = d
 	world.player.course_u = u
@@ -19,7 +23,7 @@ func _prop_in_front(world: World, kind: String, hard: bool) -> Prop:
 
 
 func test_a_hard_building_drops_the_speed_and_it_recovers() -> void:
-	var world := _quiet_stage(100.0, 0.0)
+	var world := _quiet_stage(LEVEL_D, 0.0)
 	await frames(10)
 	check_near(world.rail.speed, Rail.CRUISE, 0.1, "the tank starts at cruise")
 	var house := _prop_in_front(world, "house", true)
@@ -58,7 +62,7 @@ func test_building_slowdown_scales_only_on_easy() -> void:
 func test_easy_building_collision_still_breaks_the_building() -> void:
 	var saved := Game.difficulty
 	Game.difficulty = Game.Difficulty.EASY
-	var world := _quiet_stage(100.0, 0.0)
+	var world := _quiet_stage(LEVEL_D, 0.0)
 	await frames(10)
 	var house := _prop_in_front(world, "house", true)
 	await frames(2)
@@ -71,7 +75,7 @@ func test_easy_building_collision_still_breaks_the_building() -> void:
 
 
 func test_a_light_prop_costs_no_speed() -> void:
-	var world := _quiet_stage(100.0, 0.0)
+	var world := _quiet_stage(LEVEL_D, 0.0)
 	await frames(10)
 	var wall := _prop_in_front(world, "wall", false)
 	wall.crushable = true
@@ -88,12 +92,13 @@ func test_hard_kinds_are_the_landmarks_and_solid_structures() -> void:
 
 
 func test_water_caps_the_speed_even_in_overdrive() -> void:
-	var world := _quiet_stage(2100.0, -30.0)
+	var world := _quiet_stage(FLOODED_D, 0.0, 2)
 	await frames(60)
-	check(world.player._wet, "the tank stands in the reservoir")
-	check_near(world.rail.speed, Rail.CRUISE * Rail.WADE_SPEED, 0.2, "the speed is capped to the wade share")
+	check(world.player._wet, "the tank stands in the flooded street")
+	check(Course.stage.wade_scale < 1.0, "where the stage slows a wading tank")
+	check_near(world.rail.speed, Rail.CRUISE * Course.stage.wade_scale, 0.2, "the speed is capped to the wade share")
 	world.rail.advance(0.5, 1)
-	check(world.rail.speed <= Rail.CRUISE * Rail.WADE_SPEED + 0.01, "overdrive cannot beat the cap")
+	check(world.rail.speed <= Rail.CRUISE * Course.stage.wade_scale + 0.01, "overdrive cannot beat the cap")
 
 
 func test_mud_caps_the_speed_and_dry_ground_does_not() -> void:

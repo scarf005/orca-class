@@ -85,15 +85,19 @@ func test_a_stage_without_the_rule_does_not_slow_the_tank() -> void:
 	check_eq(world.player.water_factor(), 1.0, "with no factor")
 
 
-func test_stage_1_reservoir_does_not_change_the_driving() -> void:
-	var world := stage("", true, 1)
-	var tank := world.player
-	world.rail.d = 2200.0
-	tank.course_u = -30.0
-	await frames(3)
-	check(Water.surface_at(tank.global_position) > -INF, "the tank is in the reservoir")
-	check_eq(tank.water_depth, 0.0, "stage 1 does not slow it")
-	check_eq(tank.water_factor(), 1.0, "with the full strafe")
+func test_stage_1_causeway_keeps_the_tank_out_of_the_reservoir() -> void:
+	Course.use(1)
+	var beside := 0
+	var d := Stage1.RESERVOIR_D.x
+	while d <= Stage1.RESERVOIR_D.y:
+		var limit := Tank.lateral_limit(d)
+		for u in [-limit, limit]:
+			var edge := Course.ground_at(d, u)
+			check(Water.surface_at(edge) <= edge.y, "the causeway's edge is dry at %.0f, %.0f" % [d, u])
+		var out := Course.ground_at(d, Stage1.RESERVOIR_U.x * 0.5)
+		beside += int(Water.surface_at(out) > out.y)
+		d += 5.0
+	check(beside > 50, "with the reservoir beside it (%d of the stretch's stations)" % beside)
 
 
 func test_hud_shows_what_the_tank_is_driving_through() -> void:

@@ -139,7 +139,7 @@ func test_tank_ranges_across_the_valley_floor() -> void:
 	Course.use(1)
 	check(Tank.lateral_limit(300.0) > 25.0, "the farm valley is open to the foot of the hills")
 	check(Tank.lateral_limit(3100.0) <= 12.0, "the highway deck keeps it inside the guardrails")
-	check(Tank.MOVE_SPEED.x * 1.0 > Tank.lateral_limit(300.0), "it crosses half the valley in under a second")
+	check(Tank.MOVE_SPEED.x * 1.3 > Tank.lateral_limit(300.0), "from the road it reaches the foot of the hills in little more than a second")
 
 
 func test_one_main_gun_shell_wrecks_a_vehicle() -> void:

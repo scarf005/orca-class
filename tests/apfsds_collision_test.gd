@@ -1,5 +1,7 @@
 extends TestCase
 
+const SKY := 90.0 ## Above every hill around the start of stage 1.
+
 
 class SweepProbe extends Projectile:
 	var sweeps := 0
@@ -19,7 +21,7 @@ func test_fractional_hitscan_range_terminates_in_bounded_sweeps() -> void:
 		var projectile := SweepProbe.new()
 		projectile.velocity = direction * Armament.SHELL_SPEED
 		world.add_child(projectile)
-		projectile.global_position = Vector3(40, 30, 0)
+		projectile.global_position = Vector3(40, SKY, 0)
 		projectile.resolve_now(1.00000001)
 		check_eq(projectile.sweeps, 1, "a sub-coordinate-precision remainder cannot repeat the final sweep")
 
@@ -42,7 +44,7 @@ func test_nonlethal_dart_boss_impacts_do_not_create_fireballs() -> void:
 		var world := stage()
 		world.director.set_process(false)
 		var boss: Enemy = Gunship.new() if kind == "gunship" else Colossus.new()
-		boss.position = Vector3(40, 30, -60)
+		boss.position = Vector3(40, SKY, -60)
 		world.add_enemy(boss)
 		boss.set_process(false)
 		# Keep real damage acceptance, without breaking a module or cap: their destruction can explode.

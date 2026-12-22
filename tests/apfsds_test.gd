@@ -1,5 +1,7 @@
 extends TestCase
 
+const SKY := 90.0 ## Above every hill around the start of stage 1.
+
 
 func _rig() -> World:
 	var world := stage()
@@ -27,7 +29,7 @@ func _fire(world: World, muzzle: Vector3, power: float) -> void:
 func test_every_charge_stage_hits_all_overlapping_enemies_once_without_splash() -> void:
 	for power in [Armament.STAGE_1, Armament.STAGE_2, 1.0]:
 		var world := _rig()
-		var muzzle := Vector3(40, 30, 0)
+		var muzzle := Vector3(40, SKY, 0)
 		var victims: Array[Entity] = []
 		for distance in [30.0, 30.2, 31.0, 31.0, 70.0]:
 			victims.append(_target(world, muzzle + Vector3.FORWARD * distance, 1.0))
@@ -42,7 +44,7 @@ func test_every_charge_stage_hits_all_overlapping_enemies_once_without_splash() 
 
 func test_locked_beam_hits_enemies_before_and_after_lock_and_damages_surviving_scenery() -> void:
 	var world := _rig()
-	var muzzle := Vector3(40, 30, 0)
+	var muzzle := Vector3(40, SKY, 0)
 	var front := _target(world, muzzle + Vector3.FORWARD * 30.0)
 	var locked := _target(world, muzzle + Vector3.FORWARD * 50.0)
 	var behind := _target(world, muzzle + Vector3.FORWARD * 70.0)
@@ -71,7 +73,7 @@ func test_apfsds_uses_aphe_charge_time_and_three_boxes() -> void:
 
 func test_discarded_sabot_flies_out_and_deals_small_damage_off_the_beam() -> void:
 	var world := _rig()
-	var muzzle := Vector3(40, 30, 0)
+	var muzzle := Vector3(40, SKY, 0)
 	# A ring around the bore intercepts all petals, without touching the central dart.
 	var victims: Array[Entity] = []
 	for i in 4:
@@ -110,7 +112,7 @@ func test_held_apfsds_waits_for_third_box_and_spends_one_round() -> void:
 func test_beam_stops_at_exact_range_and_solid_earth() -> void:
 	var world := _rig()
 	Course.flat = true
-	var muzzle := Vector3(40, 30, 0)
+	var muzzle := Vector3(40, SKY, 0)
 	var power := Armament.STAGE_2
 	var reach := Armament.SHELL_RANGE * lerpf(Armament.APFSDS_RANGE.x, Armament.APFSDS_RANGE.y, power)
 	var inside := _target(world, muzzle + Vector3.FORWARD * (reach - 0.5), 0.1)
@@ -125,7 +127,7 @@ func test_beam_stops_at_exact_range_and_solid_earth() -> void:
 
 func test_beam_kills_real_armored_ugvs_beyond_destroyed_wall() -> void:
 	var world := _rig()
-	var muzzle := Vector3(40, 30, 0)
+	var muzzle := Vector3(40, SKY, 0)
 	var wall := Prop.new().setup("test_wall", BoxMesh.new(), 1.0, 4.0, 100.0)
 	wall.position = muzzle + Vector3.FORWARD * 20.0 - Vector3.UP * 2.0
 	world.props.add_child(wall)
@@ -146,7 +148,7 @@ func test_beam_kills_real_armored_ugvs_beyond_destroyed_wall() -> void:
 func test_beam_width_is_proportional_to_charge_stage() -> void:
 	for power in [Armament.STAGE_1, Armament.STAGE_2, 1.0]:
 		var world := _rig()
-		var muzzle := Vector3(40, 30, 0)
+		var muzzle := Vector3(40, SKY, 0)
 		world.player._fire_shell(Armament.Round.APFSDS, muzzle, Vector3.FORWARD, power)
 		var beams := world.fx._transients
 		check_eq(beams.size(), 2, "one bright beam core and one colored envelope")
@@ -160,7 +162,7 @@ func test_beam_width_is_proportional_to_charge_stage() -> void:
 
 func test_beam_fades_into_shrinking_spiral_smoke() -> void:
 	var world := _rig()
-	var muzzle := Vector3(40, 30, 0)
+	var muzzle := Vector3(40, SKY, 0)
 	world.player._fire_shell(Armament.Round.APFSDS, muzzle, Vector3.FORWARD, 1.0)
 	var spiral: Array = world.fx._pools[Fx.Kind.GLOW].filter(func(p: Fx.Particle) -> bool:
 		return p.color in [Palette.SLATE, Palette.STONE, Palette.ASH] and p.position.z < -20.0)

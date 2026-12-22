@@ -62,12 +62,15 @@ func test_stage_2_starts_without_rws_and_with_tier_2_coax_after_stage_1() -> voi
 	check(not world.player.model.rws.visible, "the first rendered frame has no RWS")
 
 
-func test_stage_2_geography_scrolls_under_a_single_distant_opening_drone() -> void:
+func test_stage_2_opens_on_a_moving_rail_with_its_first_camp_far_down_the_street() -> void:
 	check(not Stage2.new().events(true).is_empty() and not Stage2.new().events(false).is_empty(), "stage 2 has normal and hard encounters")
 	var world := stage("", false, 2)
 	world.player.invulnerable = true
 	await frames(180)
 	check(world.rail.d > 20.0, "the rail runs (d = %.0f)" % world.rail.d)
-	var ahead := Course.to_course(world.enemies[0].global_position).x - world.rail.d if world.enemies.size() == 1 else -1.0
-	check(world.enemies.size() == 1 and ahead > 40.0, "three seconds in, the opening shows one drone still down the flooded street, not a crowd (%d enemies, %.0f m ahead)" % [world.enemies.size(), ahead])
+	check(not world.enemies.is_empty(), "three seconds in, there is something to aim at")
+	for enemy: Enemy in world.enemies:
+		var ahead := Course.to_course(enemy.global_position).x - world.rail.d
+		check(ahead > 60.0, "and every enemy is still far down the flooded street (%.0f m ahead)" % ahead)
+		check(enemy.flying or enemy.wakes_within > 0.0, "with only the drones awake")
 	check_eq(world.rail.mode, Rail.Mode.RAIL, "the opening does not hold the rail")
