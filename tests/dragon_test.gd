@@ -31,6 +31,11 @@ func test_a_target_at_50_meters_burns_and_one_at_75_is_untouched() -> void:
 	var world := stage()
 	var tank := world.player
 	await frames(2)
+	for spec in world.director.scenery.specs: # The blast that kills the near one would bowl a bale down the road into the far one.
+		if Roller.KINDS.has(spec.kind):
+			spec.set_meta("destroyed", true)
+			if is_instance_valid(spec.node):
+				spec.node.queue_free()
 	for round in 5:
 		seed(round)
 		var near := _ugv_at(world, tank, 50.0)
