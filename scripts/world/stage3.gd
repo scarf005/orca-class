@@ -582,6 +582,7 @@ func events(hard: bool) -> Array[Dictionary]:
 	wave.call(1170.0, "mortar", {"u": 9.0, "site": GATES[5].x + 14.0, "peak": true})
 	wave.call(1190.0, "glinter", {"u": -5.0, "site": GATES[5].x + 24.0})
 	e.append({"d": 1470.0, "type": "pickup", "id": "micro", "u": -4.0})
+	wave.call(1350.0, "skimmer", {"count": 5, "formation": "line", "u": -4.0, "spacing": 6.0, "ahead": 90.0})
 
 	# The pit's approach: the borer's sand swells under three lanes in turn, each marked 2 s before it bursts, and each
 	# with a squad parked on it that has not noticed.

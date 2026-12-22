@@ -1,14 +1,12 @@
 extends TestCase
-## Stage 4 paces its hunters in beats like stage 1: each stretch builds to a peak and releases, threats come
-## from behind and the flanks as well as the haze ahead, and they show and fight close enough to read.
+## The road's rhythm: camps stand in place long before the tank reaches them, something to hit is never far off, there
+## is room to breathe between camps, and threats come from behind and the flanks as well as the haze ahead.
 
-const FODDER := ["drone_boat", "uav", "sea_mine", "skimmer", "fpv"]
-## The stretches the tank fights through on the rail, between the start and the arenas, per stage.
-const STRETCHES := {
-	4: [Vector2(0.0, 1100.0), Vector2(1100.0, 1900.0), Vector2(1900.0, 2500.0), Vector2(3300.0, 4100.0)],
-}
-const PEAK_WINDOW := 150.0
-const RELEASE := 150.0
+var _stages: Array[GDScript] = [Stage1, Stage2, Stage3, Stage4]
+const IN_PLACE := 90.0 ## Metres ahead a camp is set down at the least: three seconds at cruise, and past the reach of the eye in the thick of a fight.
+const QUIET := 260.0 ## Nine seconds at cruise: the longest stretch with nothing in it.
+const BREATH := 110.0 ## Four seconds...
+const BREATHS := 4 ## ...this many times a stage.
 
 
 func _waves(number: int) -> Array[Dictionary]:
@@ -16,37 +14,39 @@ func _waves(number: int) -> Array[Dictionary]:
 	return stage.events(false).filter(func(e: Dictionary) -> bool: return e.type == "wave")
 
 
-## Hunters a wave sends: its own units if its kind hunts, plus every hunting escort.
-func _hunters(event: Dictionary) -> int:
-	var units := 0 if event.kind in FODDER else int(event.get("count", 1))
-	for member: Dictionary in event.get("squad", []):
-		units += 0 if member.kind in FODDER else int(member.get("count", 1))
-	return units
+## Where along the road stage `number` puts something to fight, in order. Arenas split it: the fights in them fill the
+## road from the boss's event to where the rail runs on.
+func _fights(number: int) -> Array[Array]:
+	var stretches: Array[Array] = [[0.0]]
+	for event in (_stages[number - 1].new() as StageDef).events(false):
+		if event.type in ["midboss", "boss"]:
+			stretches[-1].append(event.d)
+			stretches.append([])
+		elif event.type in ["wave", "train", "surge", "bulge"]:
+			stretches[-1].append(float(event.get("site", event.d + event.get("ahead", 90.0))))
+	stretches = stretches.filter(func(stretch: Array) -> bool: return stretch.size() > 2)
+	for stretch in stretches:
+		stretch.sort()
+	return stretches
 
 
-func test_each_stretch_opens_light_builds_to_a_peak_of_hunters_then_releases() -> void:
-	for number: int in STRETCHES:
-		var waves := _waves(number)
-		for stretch: Vector2 in STRETCHES[number]:
-			var inside := waves.filter(func(e: Dictionary) -> bool: return e.d >= stretch.x and e.d < stretch.y)
-			var best_groups := 0
-			var best_units := 0
-			for start: Dictionary in inside:
-				var window := inside.filter(func(e: Dictionary) -> bool: return e.d >= start.d and e.d < start.d + PEAK_WINDOW and _hunters(e) > 0)
-				var units: int = window.reduce(func(sum: int, e: Dictionary) -> int: return sum + _hunters(e), 0)
-				if units > best_units:
-					best_units = units
-					best_groups = window.size()
-			var opening: int = inside.filter(func(e: Dictionary) -> bool: return e.d < inside[0].d + PEAK_WINDOW).reduce(func(sum: int, e: Dictionary) -> int: return sum + _hunters(e), 0) if not inside.is_empty() else 0
-			var label := "stage %d %d-%d m" % [number, stretch.x, stretch.y]
-			check(best_groups >= 2 and best_units >= 3, "%s peaks with %d hunters in %d groups inside %d m" % [label, best_units, best_groups, PEAK_WINDOW])
-			check(opening < best_units, "%s opens with %d hunters, lighter than its peak of %d" % [label, opening, best_units])
-			var marks: Array = inside.map(func(e: Dictionary) -> float: return e.d)
-			marks.append(stretch.y)
-			var longest := 0.0
-			for i in range(1, marks.size()):
-				longest = maxf(longest, marks[i] - marks[i - 1])
-			check(longest >= RELEASE, "%s lets the tank breathe: its longest quiet stretch is %d m" % [label, longest])
+func test_something_to_hit_is_never_far_off_and_there_is_room_to_breathe() -> void:
+	for number in [1, 2, 3, 4]:
+		var breaths := 0
+		for stretch in _fights(number):
+			for i in range(1, stretch.size()):
+				var gap: float = stretch[i] - stretch[i - 1]
+				var before_the_boss: bool = i == stretch.size() - 1
+				breaths += int(gap >= BREATH)
+				check(gap <= QUIET or before_the_boss, "stage %d has nothing for %.0f m after %.0f" % [number, gap, stretch[i - 1]])
+		check(breaths >= BREATHS, "stage %d lets the tank breathe %d times" % [number, breaths])
+
+
+func test_camps_are_in_place_before_the_tank_is_near() -> void:
+	for number in [1, 2, 3, 4]:
+		for event in (_stages[number - 1].new() as StageDef).events(false):
+			if event.has("site") and event.d > 1.0:
+				check(event.site - event.d >= IN_PLACE, "stage %d sets the %s at %.0f down %.0f m ahead" % [number, event.get("kind", event.type), event.site, event.site - event.d])
 
 
 func test_every_stage_sends_threats_from_behind_and_from_the_flanks_or_close_cover() -> void:
@@ -65,25 +65,6 @@ func test_the_hind_hunts_the_viaduct_and_the_canyon() -> void:
 	var hinds := _waves(2).filter(func(e: Dictionary) -> bool: return e.kind == "hind" or e.get("squad", []).any(func(m: Dictionary) -> bool: return m.kind == "hind"))
 	check(hinds.any(func(e: Dictionary) -> bool: return e.d >= Stage2.SECTION_STARTS[Stage2.Section.VIADUCT] and e.d < Stage2.SECTION_STARTS[Stage2.Section.PLAZA]), "the first Hind meets the tank on the viaduct")
 	check(hinds.any(func(e: Dictionary) -> bool: return e.d >= Stage2.SECTION_STARTS[Stage2.Section.CANYON] and e.d < Stage2.SECTION_STARTS[Stage2.Section.BAY]), "and another hunts it through the canyon")
-
-
-func test_scripted_enemies_appear_a_median_of_at_most_95_m_ahead_of_the_tank() -> void:
-	for number in [4]: # The others stand their packs at fixed sites.
-		var world := stage("", false, number)
-		world.process_mode = Node.PROCESS_MODE_DISABLED
-		var distances: Array[float] = []
-		for event in _waves(number):
-			world.rail.d = event.d
-			world.player._place(event.d)
-			var tank_d := Course.to_course(world.player.global_position).x
-			for enemy in world.director.spawn_wave(event):
-				var ahead := Course.to_course(enemy.global_position).x - tank_d
-				if ahead > 0.0:
-					distances.append(ahead)
-				enemy.despawn()
-		distances.sort()
-		var median := distances[distances.size() / 2] if not distances.is_empty() else INF
-		check(median <= 95.0, "stage %d's enemies appear a median %.0f m ahead" % [number, median])
 
 
 func test_street_hunters_close_to_fire_from_inside_80_m_of_a_driving_tank() -> void:
