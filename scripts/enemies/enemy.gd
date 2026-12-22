@@ -5,6 +5,7 @@ extends Entity
 const TRACK_RATE := 8.0 ## Per second `track_velocity` closes on `velocity`.
 const MIN_TRACK_DELTA := 0.002 ## Frames shorter than this (hitstop) say nothing about speed.
 const TELEPORT_DISTANCE := 6.0 ## A one-frame move this long is a jump, not travel.
+const STARTLE := 0.7 ## Seconds the "!" of a rude awakening hangs over its head.
 const BURN_FLAME_INTERVAL := 0.1 ## Seconds between the tongues a burning body throws.
 const BURN_LIGHT_RADIUS := 2.2 ## Bodies this big light the ground while they burn.
 const SWAY_LIMIT := 30.0 ## Acceleration (m/s²) that the body's lean and bob stop reading.
@@ -46,6 +47,8 @@ var killing_hit: Hit ## The lethal hit retained through a delayed crash or death
 var _flame_tick := 0.0
 var hidden := false
 var arriving := false ## Walking in from the haze: out of reach until its first wind-up is over.
+var wakes_within := 0.0 ## Above 0 it dozes where it stands until the tank is this close along the road or something hurts it.
+var startled := 0.0 ## Seconds left of the start it wakes with.
 var _warned := false
 var ambush_host: Prop
 var _ambush_wind := -1.0
@@ -111,7 +114,11 @@ func tick(delta: float) -> void:
 	_shudder = maxf(0.0, _shudder - delta)
 	var jitter := Vector3(randf_range(-1, 1), randf_range(-0.5, 1), randf_range(-1, 1)) * _shudder * 1.6
 	model.position = model.position.lerp(Vector3.ZERO, 1.0 - exp(-22.0 * delta)) + jitter
-	behave(delta)
+	if wakes_within > 0.0:
+		_doze()
+	else:
+		startled = maxf(0.0, startled - delta)
+		behave(delta)
 	if arriving:
 		# Only a warning that ended in a shot counts: a wind-up dropped when its firing spot slips keeps it out of reach.
 		var warning := telegraphing()
@@ -131,6 +138,20 @@ func tick(delta: float) -> void:
 		var world := World.current
 		if world.rail.mode != Rail.Mode.ARENA and Course.to_course(global_position).x < world.rail.d - despawn_behind:
 			despawn()
+
+
+## Asleep on its feet: it breathes slowly and does nothing else until the tank comes near.
+func _doze() -> void:
+	model.scale = Vector3(1.0, 1.0 + 0.05 * sin(age * 2.6), 1.0)
+	if Course.to_course(global_position).x - World.current.rail.d < wakes_within:
+		_rouse()
+
+
+func _rouse() -> void:
+	wakes_within = 0.0
+	startled = STARTLE
+	model.scale = Vector3.ONE
+	Sfx.play("pop", global_position, -6.0, 1.4)
 
 
 func hide_in(host: Prop, site := Vector3.ZERO, height := 5.0, footprint := 4.2) -> void:
@@ -323,6 +344,8 @@ func damage_multiplier(hit: Hit) -> float:
 
 func on_damaged(hit: Hit, amount: float) -> void:
 	impact_feedback(hit, amount, hp <= 0.0)
+	if wakes_within > 0.0 and hp > 0.0:
+		_rouse()
 	if can_stagger and hit.stagger > 0.0:
 		stagger = maxf(stagger, hit.stagger)
 	if hit.incendiary:
@@ -506,12 +529,7 @@ func on_death(hit: Hit) -> void:
 		world.fx.shatter(visual_bounds(), debris, push, share)
 	world.fx.smoke_column(center, death_radius, [Palette.DUSK, Palette.INK, Palette.ASH])
 	if remains:
-		# The entity stops ticking after death, so its flash cannot expire on detached wrecks.
-		for mesh in _meshes:
-			if is_instance_valid(mesh):
-				mesh.material_overlay = rest_overlay
-		# Remains are no longer a threat: drop the hostile outline.
-		ActorLayer.unmark(model, ActorLayer.HOSTILE)
+		_shed_overlay()
 		if torn_apart(hit):
 			_dismember(center, push, by_player)
 		else:
@@ -529,11 +547,19 @@ func on_death(hit: Hit) -> void:
 		world.spawn_pickup(drop, center + Vector3.UP * 0.5)
 
 
-## A soft body bursts into a spore puff and chunks instead of a fireball, and scores.
+## A soft body bursts into a spore puff and chunks instead of a fireball, and scores. Bowled over or washed away it
+## sails off in one piece and bursts where it comes down.
 func soft_death(hit: Hit) -> void:
 	var world := World.current
 	world.fx.spores(hit_center(), 10, 1.0)
-	world.fx.shatter(visual_bounds(), debris, Enemy.kill_push(hit))
+	if hit != null and hit.weapon in FLINGS:
+		_shed_overlay()
+		var wreck := Wreck.launch(model, hit_center(), minf(death_radius, 1.6), true, Enemy.kill_push(hit) * 22.0 + Vector3.UP * 6.0, false)
+		wreck.smokes = false
+		wreck.splat = true
+		model = null
+	else:
+		world.fx.shatter(visual_bounds(), debris, Enemy.kill_push(hit))
 	world.award(score, hit_center(), true)
 	world.kill_style(hit, self)
 	Sfx.play("squelch", hit_center(), 0.0, 1.1)
@@ -541,6 +567,18 @@ func soft_death(hit: Hit) -> void:
 		world.fx.spawn(Fx.Kind.FLAME, hit_center(), Vector3.UP * 3.0, 0.5, 1.2, Palette.PEACH)
 	if not drop.is_empty():
 		world.spawn_pickup(drop, hit_center() + Vector3.UP)
+
+
+const FLINGS := ["roller", "stomp", "washout"] ## Stunts that send a body flying whole.
+
+
+## Readies the model to outlive its owner: its hit flash cannot expire once the entity stops ticking, and remains are
+## no longer a threat, so the hostile outline goes too.
+func _shed_overlay() -> void:
+	for mesh in _meshes:
+		if is_instance_valid(mesh):
+			mesh.material_overlay = rest_overlay
+	ActorLayer.unmark(model, ActorLayer.HOSTILE)
 
 
 static var DISMEMBER_SPEED := 16.0 ## Outward speed (m/s) a shell kill tears the pieces apart at (tuned live in the duel mode).

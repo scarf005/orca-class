@@ -105,6 +105,11 @@ func quicksand_at(_d: float, _u: float) -> Vector3:
 	return Vector3.ZERO
 
 
+## How the lie of the road at `d` scales the rail's speed: above 1 the tank runs away downhill, below 1 it labours up.
+func pace_at(_d: float) -> float:
+	return 1.0
+
+
 ## Whether a ground crest at d throws a fast tank into the air (see Tank._leap).
 func hops_at(_d: float) -> bool:
 	return false
@@ -224,6 +229,31 @@ func _backdrop_clear(rect: Rect2) -> bool:
 		if rect.intersects(Rect2(block.d - block.size.z * 0.5, block.u - block.size.x * 0.5, block.size.z, block.size.x)):
 			return false
 	return true
+
+
+## Height a straight launch ramp {d, length, rise, u, half} adds at (d, u): a climb to its lip, then nothing.
+static func ramp_rise(ramp: Dictionary, d: float, u: float) -> float:
+	var s: float = d - ramp.d
+	if s < 0.0 or s > ramp.length + 1.5:
+		return 0.0
+	var across := 1.0 - smoothstep(ramp.half, ramp.half + 4.0, absf(u - ramp.u))
+	return ramp.rise * smoothstep(0.0, 5.0, s) * minf(s / ramp.length, 1.0) * (1.0 - smoothstep(ramp.length + 0.2, ramp.length + 1.5, s)) * across
+
+
+## How far up such a ramp (d, u) lies (see `ramp_at`), or -1.
+static func ramp_share(ramp: Dictionary, d: float, u: float) -> float:
+	var s: float = d - ramp.d
+	return s / ramp.length if s >= 0.0 and s <= ramp.length and absf(u - ramp.u) < ramp.half else -1.0
+
+
+## A smooth line through `points` (x, y), level past both ends.
+static func profile(points: Array, x: float) -> float:
+	if x <= points[0].x:
+		return points[0].y
+	for i in points.size() - 1:
+		if x < points[i + 1].x:
+			return lerpf(points[i].y, points[i + 1].y, smoothstep(points[i].x, points[i + 1].x, x))
+	return points[-1].y
 
 
 ## 0 before a, ramps to 1 over [a, b], holds, then ramps back to 0 over [c, e].

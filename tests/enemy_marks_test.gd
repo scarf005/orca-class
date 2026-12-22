@@ -11,6 +11,7 @@ func _spawn(world: World, enemy: Enemy, ahead: float) -> Enemy:
 
 func test_a_moving_ugv_prints_its_tread_gauge_and_a_stationary_one_prints_nothing() -> void:
 	var world := stage()
+	world.player.course_u = 11.0 # Past the bale on the pass, which would roll into the UGV.
 	var marks := world.enemy_marks
 	var still := _spawn(world, Ugv.new(), 70.0) as Ugv
 	still.immobile = true
@@ -57,6 +58,7 @@ func test_walker_and_quad_lay_thin_wheel_lines_into_the_same_buffer() -> void:
 
 func test_no_prints_while_in_the_reservoir_or_dead() -> void:
 	var world := stage()
+	world.player.course_u = 11.0 # Past the bale on the pass, which would roll into the UGV.
 	var marks := world.enemy_marks
 	var ugv := _spawn(world, Ugv.new(), 60.0) as Ugv
 	ugv.disarmed = true
@@ -82,6 +84,7 @@ func test_no_prints_while_in_the_reservoir_or_dead() -> void:
 
 func test_the_shared_buffer_wraps_and_enemy_prints_over_fungus_are_quiet() -> void:
 	var world := stage()
+	world.player.course_u = 11.0 # Past the bale on the pass, which would roll into the UGV.
 	var marks := world.enemy_marks
 	var start := Course.ground_at(world.rail.d + 30.0, 0.0)
 	var last := Vector3.INF

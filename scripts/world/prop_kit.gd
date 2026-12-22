@@ -956,3 +956,128 @@ static func gas_pump(variant: int, _rng: RandomNumberGenerator) -> Mesh:
 	b.box(_xf(Vector3(0, 0.6, 0.26)), Vector3(0.8, 0.3, 0.02), [Palette.HOT, Palette.AMBER][variant % 2])
 	b.box(_xf(Vector3(0.45, 1.0, 0)), Vector3(0.1, 0.5, 0.1), Palette.INK)
 	return b.mesh()
+
+
+static func _beam(b: LowPoly, from: Vector3, to: Vector3, width: float, color: Color) -> void:
+	var dir := (to - from).normalized()
+	b.box(Transform3D(Basis.looking_at(dir, Vector3.RIGHT if absf(dir.y) > 0.99 else Vector3.UP), (from + to) * 0.5), Vector3(width, width, from.distance_to(to)), color)
+
+
+## A silage bale in its white wrap, lying across the road so it rolls along it. Somebody has drawn a face on some.
+static func silage(variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	var r := 1.9
+	var length := 3.4
+	var lying := Basis(Vector3.BACK, PI * 0.5)
+	# The wrap shines whatever the light, shaded a little from stave to stave so its turning shows.
+	b.glow = true
+	for k in 14:
+		var from := TAU * k / 14.0
+		var to := TAU * (k + 1) / 14.0
+		var a := Vector3(0.0, r + sin(from) * r, cos(from) * r)
+		var c := Vector3(0.0, r + sin(to) * r, cos(to) * r)
+		var out := Vector3(length * 0.5, 0.0, 0.0)
+		b.quad(a - out, c - out, c + out, a + out, [Palette.WHITE, Palette.CREAM, Palette.MIST][k % 3], (a + c) * 0.5 - Vector3.UP * r)
+	b.glow = false
+	b.prism(Transform3D(lying, Vector3(length * 0.5, r, 0.0)), r - 0.02, length, 14, Palette.WHITE, -1.0, Palette.MIST)
+	for x: float in [-1.15, 1.15]:
+		b.prism(Transform3D(lying, Vector3(x + 0.12, r, 0.0)), r + 0.05, 0.24, 14, [Palette.MINT, Palette.CORAL, Palette.SKY][variant % 3])
+	for side: float in [-1.0, 1.0]:
+		b.prism(Transform3D(lying, Vector3(side * length * 0.5 + 0.03, r, 0.0)), 0.7, 0.06, 7, Palette.STRAW)
+	if variant % 2 == 0:
+		# Two eyes and a grin on the side that faces the tank, going round and round once it rolls.
+		for spot: Array in [[-0.55, 0.35, 0.34, 0.5], [0.55, 0.35, 0.34, 0.5], [-0.62, -0.28, 0.3, 0.2], [-0.32, -0.42, 0.36, 0.2], [0.0, -0.47, 0.36, 0.2], [0.32, -0.42, 0.36, 0.2], [0.62, -0.28, 0.3, 0.2]]:
+			var angle: float = spot[1]
+			b.box(Transform3D(Basis(Vector3.RIGHT, -angle), Vector3(spot[0], r + sin(angle) * r, cos(angle) * r)), Vector3(spot[2], spot[3], 0.1), Palette.INK)
+	return b.mesh()
+
+
+## One hoop-to-hoop length of a vinyl greenhouse, open at both ends so a row of them makes a tunnel.
+static func hothouse(variant: int, rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	var r := 3.6
+	var half := 4.0
+	var steps := 7
+	for i in steps:
+		var a0 := PI * i / steps
+		var a1 := PI * (i + 1) / steps
+		var p0 := Vector3(cos(a0) * r, sin(a0) * r * 0.95, 0.0)
+		var p1 := Vector3(cos(a1) * r, sin(a1) * r * 0.95, 0.0)
+		var z := Vector3(0.0, 0.0, half)
+		if (i * 7 + variant * 3) % 11 != 0: # A torn panel here and there shows what is inside.
+			b.quad(p0 - z, p1 - z, p1 + z, p0 + z, Palette.WHITE if (i + variant) % 2 else Palette.MIST, (p0 + p1) * 0.5)
+		for end: float in [-half, 0.0]:
+			_beam(b, p0 + Vector3.BACK * end, p1 + Vector3.BACK * end, 0.14, Palette.STONE)
+	for x: float in [-1.9, 1.9]:
+		b.box(_xf(Vector3(x, 0.2, 0.0)), Vector3(1.0, 0.4, 7.6), Palette.WOOD, Palette.PINE)
+		for k in 4:
+			b.blob(_xf(Vector3(x, 0.7, -3.0 + k * 2.0)), rng.randf_range(0.4, 0.65), Palette.FUNGUS if (k + variant) % 3 == 0 else Palette.LEAF, 0, 0.3, k)
+	return b.mesh()
+
+
+## A lattice pylon, red and white like the ones over the valley, narrow enough to fall in a line.
+static func pylon(_variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	var tall := 28.0
+	var levels := 7
+	var reach := func(y: float) -> float: return lerpf(1.9, 0.45, pow(y / tall, 0.7))
+	for level in levels:
+		var y0 := tall * level / levels
+		var y1 := tall * (level + 1) / levels
+		var r0: float = reach.call(y0)
+		var r1: float = reach.call(y1)
+		var color := Palette.HOT if level % 2 == 0 else Palette.WHITE
+		for k in 4:
+			var a := Vector2.from_angle(PI * 0.25 + PI * 0.5 * k) * sqrt(2.0)
+			var c := Vector2.from_angle(PI * 0.75 + PI * 0.5 * k) * sqrt(2.0)
+			var foot := Vector3(a.x * r0, y0, a.y * r0)
+			_beam(b, foot, Vector3(a.x * r1, y1, a.y * r1), 0.36, color)
+			_beam(b, foot, Vector3(c.x * r1, y1, c.y * r1), 0.18, Palette.ASH)
+	for arm: Array in [[17.5, 5.6], [21.5, 4.6], [25.5, 3.6]]:
+		for side: float in [-1.0, 1.0]:
+			_beam(b, Vector3(0.0, arm[0] + 0.9, 0.0), Vector3(side * arm[1], arm[0], 0.0), 0.26, Palette.WHITE)
+			_beam(b, Vector3(0.0, arm[0], 0.0), Vector3(side * arm[1], arm[0], 0.0), 0.26, Palette.HOT)
+			b.prism(_xf(Vector3(side * arm[1], arm[0] - 1.5, 0.0)), 0.2, 1.5, 5, Palette.TEAL)
+	b.box(_xf(Vector3(0.0, 0.3, 0.0)), Vector3(4.6, 0.6, 4.6), Palette.CONCRETE)
+	return b.mesh()
+
+
+## A sluice gate's winding house on its two piers, the red wheel facing the road.
+static func sluice(_variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	for side: float in [-1.0, 1.0]:
+		b.box(_xf(Vector3(side * 2.3, 1.6, 0.0)), Vector3(1.0, 8.0, 3.0), Palette.CONCRETE, Palette.MIST)
+	b.box(_xf(Vector3(0.0, 0.0, 0.2)), Vector3(3.7, 5.0, 0.5), Palette.TEAL)
+	for y: float in [-1.4, 0.0, 1.4]:
+		b.box(_xf(Vector3(0.0, y, 0.55)), Vector3(3.7, 0.35, 0.25), Palette.SLATE)
+	b.box(_xf(Vector3(0.0, 6.4, 0.0)), Vector3(6.4, 2.6, 3.6), Palette.CREAM, Palette.CORAL)
+	b.gable(_xf(Vector3(0.0, 7.7, 0.0)), Vector3(7.2, 1.6, 4.6), Palette.HOT)
+	for k in 8:
+		var angle := TAU * k / 8.0
+		var spoke := Vector3(cos(angle), sin(angle), 0.0) * 1.35
+		_beam(b, Vector3(0.0, 4.0, 1.9), Vector3(0.0, 4.0, 1.9) + spoke, 0.16, Palette.HOT)
+		_beam(b, Vector3(0.0, 4.0, 1.9) + spoke, Vector3(0.0, 4.0, 1.9) + Vector3(cos(angle + TAU / 8.0), sin(angle + TAU / 8.0), 0.0) * 1.35, 0.3, Palette.HOT)
+	b.box(_xf(Vector3(0.0, 4.0, 1.2)), Vector3(0.5, 0.5, 1.4), Palette.INK)
+	return b.mesh()
+
+
+## A fuel tanker stranded on the highway: cab, a fat striped tank and a flame board nobody could miss.
+static func tanker(variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	var paint: Color = [Palette.HOT, Palette.AMBER, Palette.TEAL][variant % 3]
+	b.box(_xf(Vector3(0.0, 0.95, 0.0)), Vector3(2.3, 0.4, 10.0), Palette.INK)
+	b.tube(_xf(Vector3(0.0, 2.35, -2.2)), 1.45, 7.0, 10, Palette.WHITE)
+	for z: float in [-1.6, 0.9, 3.4]:
+		b.tube(_xf(Vector3(0.0, 2.35, z)), 1.5, 0.6, 10, paint)
+	b.box(_xf(Vector3(0.0, 1.9, -3.9)), Vector3(2.5, 2.6, 2.0), paint, Palette.CREAM)
+	b.box(_xf(Vector3(0.0, 2.5, -4.75)), Vector3(2.2, 0.9, 0.4), Palette.INK)
+	b.box(_xf(Vector3(0.0, 2.3, 4.9)), Vector3(1.5, 1.5, 0.14), Palette.AMBER)
+	b.prism(Transform3D(Basis(Vector3.RIGHT, 0.0), Vector3(0.0, 1.8, 5.0)), 0.42, 1.0, 5, Palette.HOT, 0.0)
+	for z: float in [-3.7, 1.8, 3.2]:
+		for side: float in [-1.0, 1.0]:
+			b.prism(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(side * 1.1 + 0.2, 0.6, z)), 0.6, 0.4, 8, Palette.INK)
+	return b.mesh()

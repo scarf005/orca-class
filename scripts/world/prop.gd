@@ -29,6 +29,9 @@ var _topple_by_player := false
 var _topple_start := Transform3D.IDENTITY
 var rubble_mesh: Mesh
 var score := 0
+var rolls := false ## A ball at rest: whatever would break it sends it rolling instead (see Roller).
+var fall_dir := Vector3.ZERO ## One of a row of giants: whatever would break it tips it this way onto what stands there, and it takes the next one along.
+var feat: Feat ## What the row it belongs to has crushed so far.
 var min_charge := 0 ## Main-gun charge stage (Armament.stage) a hit needs to break this prop. Above 0, a free-driving tank stops against it instead of crushing it.
 
 
@@ -38,6 +41,9 @@ enum CollapseStyle { NONE, TORN, SINK, RAM, TOPPLE, BURN }
 const BUILDINGS := ["house", "infested_house", "hall", "greenhouse", "church", "church_nave", "church_tower", "church_spire", "school", "school_wing", "school_center", "gas_station", "bus_stop", "pavilion", "city_shop", "jungle_building", "kiosk", "bus_shelter", "barricade", "overpass_pier", "overpass_deck", "pier", "gate"]
 ## Tuned live in the duel mode, hence static vars: at 105 km/h a slow fall lands behind the tank.
 static var TOPPLE_TIME := 0.45 ## Seconds a tall thing takes to fall flat.
+const GIANT_TOPPLE_TIME := 0.75 ## A row goes over a little faster than the tank drives past it.
+const GIANT_REACH := 4.5 ## Metres to each side of a fallen giant that it flattens.
+const GIANT_DAMAGE := 600.0
 static var COLLAPSE_TIME := 0.45 ## Seconds a building takes to sink or fold.
 static var KNOCK_SPEED := 10.0 ## m/s a tall thing is knocked flying at by a plain blow; harder ones throw it faster.
 const TALL := ["church_tower", "church_spire", "overpass_pier", "fungal_spire", "spore_tower", "flagpole"]
@@ -268,10 +274,24 @@ static func _make_see_through() -> ShaderMaterial:
 	return material
 
 
+## A ball rolls off and a giant in a row goes over, whatever the blow; everything else breaks.
+func die(hit: Hit) -> void:
+	if fall_dir != Vector3.ZERO and _topple < 0.0:
+		hp = max_hp
+		invulnerable = true # Nothing stops it on its way down.
+		topple(hit != null and hit.by_player(), global_position - fall_dir)
+		return
+	super.die(hit)
+
+
 ## Tips over away from `from` and breaks apart when it hits the ground.
 func topple(by_player: bool, from: Vector3) -> void:
 	if _topple >= 0.0:
 		return
+	if fall_dir != Vector3.ZERO:
+		from = global_position - fall_dir
+		World.current.fx.dust(global_position, 14, footprint * 1.5, Palette.MIST)
+		Sfx.play("rubble", global_position, 2.0, 0.6)
 	_topple = 0.0
 	_topple_by_player = by_player
 	_topple_start = global_transform
@@ -299,16 +319,44 @@ func tick(delta: float) -> void:
 		return
 	delta = World.current.unfrozen(delta)
 	_topple += delta
-	var k := minf(_topple / (TOPPLE_TIME * (0.6 if falls else 1.0)), 1.0)
+	var time := GIANT_TOPPLE_TIME if fall_dir != Vector3.ZERO else TOPPLE_TIME * (0.6 if falls else 1.0)
+	var k := minf(_topple / time, 1.0)
 	global_basis = Basis(_topple_axis, k * k * PI * 0.5) * _topple_start.basis
 	global_position.y = lerpf(_topple_start.origin.y, Course.height_at(_topple_start.origin), k)
 	if k >= 1.0:
 		var crash := Hit.make(Hit.Kind.RAM, 99999.0, global_position)
 		if _topple_by_player:
 			crash.source = World.current.player
+		if fall_dir != Vector3.ZERO:
+			invulnerable = false
+			crash.direction = fall_dir
+			_crush_under()
 		World.current.fx.shockwave(global_position, footprint * 2.5, Palette.MIST, 0.45)
 		World.current.shake(0.5, global_position)
 		take_hit(crash)
+
+
+## A fallen giant flattens everything along the line it came down on.
+func _crush_under() -> void:
+	var world := World.current
+	var foot := _topple_start.origin
+	var tip := foot + fall_dir * height
+	var near := func(point: Vector3) -> float: return Geometry2D.get_closest_point_to_segment(Vector2(point.x, point.z), Vector2(foot.x, foot.z), Vector2(tip.x, tip.z)).distance_to(Vector2(point.x, point.z))
+	for enemy: Entity in world.enemies.duplicate():
+		if not enemy.dead and not enemy.flying and near.call(enemy.global_position) < GIANT_REACH + enemy.radius:
+			feat.strike(enemy, GIANT_DAMAGE, fall_dir)
+	for prop: Prop in world.props.near(foot, tip, GIANT_REACH):
+		if prop != self and not prop.dead and prop.fall_dir == Vector3.ZERO and prop.box_size == Vector3.ZERO and near.call(prop.global_position) < GIANT_REACH + prop.footprint:
+			var blow := feat.hit(99999.0, prop.global_position, fall_dir)
+			blow.kind = Hit.Kind.RAM
+			prop.take_hit(blow)
+	for i in 6:
+		var at := foot.lerp(tip, (i + 0.5) / 6.0)
+		at.y = Course.height_at(at)
+		world.fx.dust(at, 10, 4.0, Palette.MIST)
+		world.fx.debris(at, 4, debris, 8.0, 0.5, fall_dir)
+	world.shake(0.6, tip)
+	Sfx.play("blast", tip, 0.0, 0.7)
 
 
 func hit_test(from: Vector3, to: Vector3, extra_radius := 0.0) -> float:
@@ -418,6 +466,11 @@ func damage_multiplier(hit: Hit) -> float:
 
 func on_death(hit: Hit) -> void:
 	var world := World.current
+	if rolls:
+		Roller.launch(self, hit)
+		if score > 0:
+			world.award(score, global_position, false)
+		return
 	if burnable and hit != null and hit.kind == Hit.Kind.FIRE and hit.weapon in Wildfire.ENEMY_FIRE:
 		Wildfire.spread(self)
 	var center := global_position + Vector3.UP * height * 0.4

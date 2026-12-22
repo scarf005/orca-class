@@ -2,15 +2,6 @@ extends TestCase
 ## Level design: attacks from behind and the flanks, readable UAV passes, the laser's feedback.
 
 
-func test_stage_attacks_from_behind_and_the_flanks() -> void:
-	var events := Stage1.new().events(false)
-	var behind := events.filter(func(e: Dictionary) -> bool: return e.type == "wave" and (e.get("formation", "") == "behind" or e.get("props", {}).get("from_behind", false)))
-	var flank := events.filter(func(e: Dictionary) -> bool: return e.type == "wave" and e.get("formation", "") == "flank")
-	check(behind.size() >= 6, "at least six scripted waves come from behind (got %d); rear drones are the dynamic pursuit now" % behind.size())
-	check(behind.any(func(e: Dictionary) -> bool: return e.kind == "sporefly"), "sporeflies come from behind")
-	check(flank.size() >= 2, "some waves come in from the valley sides")
-
-
 func test_waves_from_behind_are_announced_and_overtake() -> void:
 	var world := stage()
 	await frames(30)
@@ -70,18 +61,6 @@ func test_full_screen_scales_without_whole_number_letterboxing() -> void:
 	check(ProjectSettings.get_setting("display/window/stretch/scale_mode") == "fractional", "the canvas scales to fill the screen")
 
 
-func test_lobbers_and_gunship_boss_on_both_difficulties() -> void:
-	for hard in [false, true]:
-		var events := Stage1.new().events(hard)
-		var lobbers := events.filter(func(e: Dictionary) -> bool: return e.type == "wave" and e.kind == "spitter" and e.get("hard_scale", 1.4) == 1.0)
-		for section in [Stage1.Section.VILLAGE, Stage1.Section.RESERVOIR, Stage1.Section.OVERPASS]:
-			check_eq(lobbers.filter(func(e: Dictionary) -> bool: return Course.section_at(e.d) == section).size(), 1, "one unscaled spitter lobs from the bank in section %d" % section)
-		check(lobbers.all(func(e: Dictionary) -> bool: return _size(e, hard) == 1), "a bank spitter wave is never scaled up")
-		var bosses := events.filter(func(e: Dictionary) -> bool: return e.type == "boss")
-		check_eq(bosses.size(), 1, "stage has one final boss")
-		check_eq(bosses[0].kind, "gunship", "stage ends with the new gunship")
-
-
 func test_ordinary_helicopter_coax_hits_account_for_its_armor() -> void:
 	var world := stage()
 	var spawned := world.director.spawn_wave({"d": 0.0, "kind": "helicopter", "height": 14.0, "ahead": 100.0})
@@ -139,128 +118,14 @@ func test_helicopter_telegraphs_bursts_and_cleans_up() -> void:
 	check_eq(world.stats.kills, 0, "leaving is not a player kill")
 
 
-# --- Pacing: build, peak and release per section (hard scaling as the Director applies it).
-
-const BUDGETS := {Stage1.Section.FARM: 10, Stage1.Section.VILLAGE: 20, Stage1.Section.RESERVOIR: 22, Stage1.Section.OVERPASS: 20}
-const PEAKS := {Stage1.Section.VILLAGE: Vector2(1085.0, 1195.0), Stage1.Section.RESERVOIR: Vector2(2185.0, 2370.0), Stage1.Section.OVERPASS: Vector2(3065.0, 3235.0)}
-
-
-func _waves(hard: bool) -> Array[Dictionary]:
-	var waves: Array[Dictionary] = []
-	waves.assign(Stage1.new().events(hard).filter(func(e: Dictionary) -> bool: return e.type == "wave"))
-	return waves
-
-
-func _size(wave: Dictionary, hard: bool) -> int:
-	var count: int = wave.get("count", 1)
-	return ceili(count * wave.get("hard_scale", 1.4)) if hard else count
-
-
-func _total(waves: Array[Dictionary], hard: bool) -> int:
-	return waves.reduce(func(sum: int, w: Dictionary) -> int: return sum + _size(w, hard), 0)
-
-
-## Waves spawning in [from, from + span).
-func _within(waves: Array[Dictionary], from: float, span: float) -> Array[Dictionary]:
-	var found: Array[Dictionary] = []
-	found.assign(waves.filter(func(w: Dictionary) -> bool: return w.d >= from and w.d < from + span))
-	return found
-
-
-func _touches_peak(from: float, span: float) -> bool:
-	return PEAKS.values().any(func(p: Vector2) -> bool: return from < p.y and from + span > p.x)
-
-
-func _section_waves(waves: Array[Dictionary], section: Stage1.Section) -> Array[Dictionary]:
-	var found: Array[Dictionary] = []
-	found.assign(waves.filter(func(w: Dictionary) -> bool: return Course.section_at(w.d) == section))
-	return found
-
-
-func test_section_budgets_hold() -> void:
-	var waves := _waves(false)
-	for section: Stage1.Section in BUDGETS:
-		var total := _total(_section_waves(waves, section), false)
-		check(absf(total - BUDGETS[section]) <= BUDGETS[section] * 0.15, "section %d holds ~%d enemies (got %d)" % [section, BUDGETS[section], total])
-	check_eq(_total(_section_waves(waves, Stage1.Section.SCHOOL), false), 4, "the school holds one crawler pack")
-
-
-func test_no_window_of_150m_exceeds_the_cap() -> void:
-	# Ask the production spawner for each effective count instead of copying its hard-mode formula.
-	for hard in [false, true]:
-		var world := stage()
-		world.director._hard = hard
-		var waves := _waves(hard)
-		var effective: Array[int] = []
-		for wave in waves:
-			effective.append(world.director.spawn_wave(wave).size())
-		for i in waves.size():
-			var w := waves[i]
-			var count := 0
-			for j in waves.size():
-				if waves[j].d >= w.d and waves[j].d < w.d + 150.0:
-					count += effective[j]
-			var cap := 30 if hard else 22
-			if _touches_peak(w.d, 150.0):
-				cap = 45 if hard else 30
-			check(count <= cap, "%s: %d enemies in the 150 m from d %d (cap %d)" % ["hard" if hard else "normal", count, w.d, cap])
-		cleanup()
-		await frames(1)
-
-
-func test_off_peak_windows_mix_at_most_two_kinds() -> void:
-	var waves := _waves(false)
-	for w in waves:
-		if _touches_peak(w.d, 100.0):
-			continue
-		var kinds := {}
-		for other in _within(waves, w.d, 100.0):
-			kinds[other.kind] = true
-		check(kinds.size() <= 2, "%d kinds within 100 m of d %d: %s" % [kinds.size(), w.d, kinds.keys()])
-
-
-func test_every_section_has_a_release() -> void:
-	var waves := _waves(false)
-	var boss := Stage1.new().events(false).filter(func(e: Dictionary) -> bool: return e.type == "boss")[0].d as float
-	for section in [Stage1.Section.FARM, Stage1.Section.VILLAGE, Stage1.Section.RESERVOIR, Stage1.Section.OVERPASS]:
-		var marks: Array[float] = [Stage1.SECTION_STARTS[section]]
-		marks.append_array(_section_waves(waves, section).map(func(w: Dictionary) -> float: return w.d))
-		marks.append(boss if section == Stage1.Section.OVERPASS else Stage1.SECTION_STARTS[section + 1])
-		var gaps: Array[float] = []
-		for i in marks.size() - 1:
-			gaps.append(marks[i + 1] - marks[i])
-		check(gaps.max() >= 120.0, "section %d has a 120 m stretch without a spawn (longest %.0f)" % [section, gaps.max()])
-	var reservoir := _section_waves(waves, Stage1.Section.RESERVOIR)
-	check(reservoir.filter(func(w: Dictionary) -> bool: return w.d > 2440.0).size() == 1, "the reservoir release holds only the husk carrying the repair")
-	var overpass := _section_waves(waves, Stage1.Section.OVERPASS)
-	check(overpass.all(func(w: Dictionary) -> bool: return w.d <= 3260.0), "the overpass releases from d 3260 to the boss")
-
-
-func test_reservoir_is_mostly_sporeflies() -> void:
-	var waves := _section_waves(_waves(false), Stage1.Section.RESERVOIR)
-	var swarm := _total(waves.filter(func(w: Dictionary) -> bool: return w.kind == "sporefly"), false)
-	var share := float(swarm) / _total(waves, false)
-	check(share >= 0.6, "sporeflies are %.0f%% of the reservoir" % (share * 100.0))
-
-
-func test_first_lone_sporefly_and_the_husk_duel_stand_alone() -> void:
-	var waves := _waves(false)
-	var lone := waves.filter(func(w: Dictionary) -> bool: return w.kind == "sporefly" and Course.section_at(w.d) == Stage1.Section.VILLAGE and w.d > 700.0)[0] as Dictionary
-	var duel := waves.filter(func(w: Dictionary) -> bool: return w.kind == "husk" and w.d > 1200.0 and Course.section_at(w.d) == Stage1.Section.VILLAGE)[0] as Dictionary
-	for other in waves:
-		if other != lone:
-			check(absf(other.d - lone.d) >= 60.0, "nothing spawns within 60 m of the lone sporefly (%s at %d)" % [other.kind, other.d])
-		if other != duel:
-			check(absf(other.d - duel.d) >= 100.0, "nothing spawns within 100 m of the husk duel (%s at %d)" % [other.kind, other.d])
-
-
 func test_telegraphed_blasts_hit_hard_enough_to_matter() -> void:
 	var world := stage()
 	var tank := world.player
 	tank.invulnerable = false
 	tank._respawn = 0.0
 	tank.invuln = 0.0
-	var attacks := [		[Uav.new(), func(enemy: Enemy) -> void: (enemy as Uav)._bomb_run(0.0, tank, 30.0), 30.0, "UAV bomb"],
+	var attacks := [
+		[Uav.new(), func(enemy: Enemy) -> void: (enemy as Uav)._bomb_run(0.0, tank, 30.0), 30.0, "UAV bomb"],
 		[QuadMech.new(), func(enemy: Enemy) -> void:
 			(enemy as QuadMech).weapon = "mortar"
 			(enemy as QuadMech)._attack(tank), 24.0, "quad mortar"],

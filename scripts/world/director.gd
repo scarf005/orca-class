@@ -47,9 +47,9 @@ const MIDBOSS_RESUME := 0.6 ## Seconds after the mid-boss dies before the rail r
 
 const BOSS_CLEAR_DELAY := 1.2 ## After the boss falls, so the breach lands before the call-out; the flood plays on behind it.
 
-## The duel prototype (`-- --duel`): the rail stands still on the farm straight and the hunters come
+## The duel prototype (`-- --duel`): the rail stands still on the level straight before the start and the hunters come
 ## again each time they are all down, so one fight can be played over and over.
-const DUEL_D := 100.0
+const DUEL_D := -200.0
 const DUEL_RESPAWN := 2.5
 ## How many of each hunter a duel round sends, tuned live in the duel mode.
 static var duel_round := Armament.Round.APHE ## The round every duel refit loads (picked in the duel panel).
@@ -318,7 +318,8 @@ func spawn_ambush(event: Dictionary) -> Enemy:
 
 
 ## Spawns a formation. Positions are relative to the rail: `ahead` meters past the tank,
-## `u` lateral offset, `height` above the ground.
+## `u` lateral offset, `height` above the ground. An event with a `site` stands its formation at that rail distance
+## instead, however far off the tank still is, and with a `wake` it dozes there until the tank is that near.
 func spawn_wave(event: Dictionary) -> Array[Enemy]:
 	var world := World.current
 	var spawned: Array[Enemy] = []
@@ -329,6 +330,8 @@ func spawn_wave(event: Dictionary) -> Array[Enemy]:
 	for i in count:
 		var enemy: Enemy = load(ENEMY_SCRIPTS[kind]).new()
 		var slot := _formation(event.get("formation", "line"), i, count, event)
+		if event.has("site"):
+			slot.z += float(event.site) - float(event.get("ahead", 90.0)) - world.rail.d - world.player.course_offset
 		enemy.set_meta("slot", slot)
 		for key in event.get("props", {}):
 			enemy.set(key, event.props[key])
@@ -349,6 +352,9 @@ func spawn_wave(event: Dictionary) -> Array[Enemy]:
 		if enemy is BipedMech or enemy is Hind:
 			var toward := world.player.hit_center() - enemy.hit_center()
 			enemy.model.rotation.y = atan2(-toward.x, -toward.z)
+		if event.has("wake"):
+			enemy.wakes_within = event.wake
+			enemy.model.rotation.y = Course.yaw_at(d) + PI + randf_range(-0.7, 0.7)
 		if event.has("drop") and i == count - 1:
 			enemy.drop = event.drop
 		spawned.append(enemy)
@@ -380,6 +386,11 @@ func _formation(kind: String, i: int, count: int, event: Dictionary) -> Vector3:
 			return Vector3(u, height, ahead + i * spacing)
 		"v":
 			return Vector3(u + centered * spacing, height + absf(centered) * 0.8, ahead + absf(centered) * spacing * 0.8)
+		"pins":
+			# A triangle with its point toward the tank, like the pins of a bowling lane.
+			var row := int((sqrt(8.0 * i + 1.0) - 1.0) * 0.5)
+			var place := i - row * (row + 1) / 2
+			return Vector3(u + (place - row * 0.5) * spacing, height, ahead + row * spacing * 0.87)
 		"ring":
 			var angle := TAU * i / count
 			return Vector3(u + cos(angle) * spacing, height + sin(angle * 2.0), ahead + sin(angle) * spacing)

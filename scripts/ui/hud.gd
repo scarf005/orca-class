@@ -67,6 +67,7 @@ func _ready() -> void:
 	world.scored.connect(_on_scored)
 	world.intercepted.connect(_on_intercepted)
 	world.hit_confirmed.connect(_on_hit_confirmed)
+	world.called_out.connect(func(key: String) -> void: shout(tr(key), Palette.AMBER, 1.1))
 	world.director.incoming.connect(func(from: Vector3) -> void:
 		_incoming.append({"position": from, "time": 0.0})
 		Sfx.ui("warn", 0.0, 1.3))
@@ -172,6 +173,7 @@ func _draw() -> void:
 	_draw_threats()
 	_draw_popups()
 	_draw_enemy_alerts()
+	_draw_sleepers()
 	_draw_status()
 	_draw_weapons()
 	_draw_score()
@@ -496,6 +498,7 @@ func _draw_banner() -> void:
 		_text(Vector2(480 - w * 0.5, y), _banner, Color(Palette.CREAM, alpha), 24)
 
 
+const SLEEPER_RANGE := 130.0 ## Farther off, their snoring would only be specks.
 const CALLSIGNS := {"FpvDrone": "FPV", "Ugv": "UGV", "Uav": "UAV", "Walker": "WALKER", "QuadMech": "QUAD",
 	"Crawler": "CRAWLER", "Spitter": "SPITTER", "Colossus": "COLOSSUS", "Helicopter": "HELICOPTER", "Gunship": "GUNSHIP", "Flare": "FLARE"}
 var _lock: Entity
@@ -515,7 +518,7 @@ func _draw_reticle() -> void:
 	var charged_lock := is_instance_valid(p.charge_lock)
 	# While charging, the brackets show what the charge has (or would) lock; otherwise the coax's soft lock.
 	var target: Entity = p.charge_lock if charged_lock else (p.charge_candidate if p.is_charging() else p.coax_target)
-	var color := Palette.HOSTILE if is_instance_valid(target) else Palette.CYAN
+	var color := Palette.HOSTILE if is_instance_valid(target) else (Palette.FRIENDLY if p.aim_toy != null else Palette.CYAN)
 	# Star Fox's two sights, as a gunner's sight: both sit on the line the barrel points along, a
 	# ranging box close in front of the muzzle and the chevron out at the range the sight rests on.
 	# Lined up over a target, the gun is on it. The mouse only leaves a dot the turret swings toward.
@@ -845,6 +848,25 @@ func _draw_enemy_alerts() -> void:
 		draw_rect(Rect2(at + Vector2(-width * 0.5, -28), Vector2(width, 36)), Palette.RED)
 		draw_rect(Rect2(at + Vector2(-width * 0.5, -28), Vector2(width, 36)), Palette.WHITE, false, 3.0)
 		_text(at + Vector2(0, -3), text, Palette.WHITE, 24, HORIZONTAL_ALIGNMENT_CENTER, 0)
+
+
+## Dozing enemies snore letters into the air, and one that wakes jumps with an exclamation mark.
+func _draw_sleepers() -> void:
+	var cam := world.camera
+	for entity in world.enemies:
+		var enemy := entity as Enemy
+		if enemy == null or (enemy.wakes_within <= 0.0 and enemy.startled <= 0.0):
+			continue
+		var above := enemy.hit_center() + Vector3.UP * (enemy.center_height + 1.2)
+		if cam.is_position_behind(above) or cam.global_position.distance_squared_to(above) > SLEEPER_RANGE * SLEEPER_RANGE:
+			continue
+		var at := cam.unproject_position(above) * SCALE
+		if enemy.startled > 0.0:
+			var pop := clampf((Enemy.STARTLE - enemy.startled) * 8.0, 0.0, 1.0)
+			_text(at - Vector2(0, 10.0 * pop), "!", Palette.HOT, int(26 * (1.4 - 0.4 * pop)), HORIZONTAL_ALIGNMENT_CENTER, 0)
+			continue
+		var phase := fmod(enemy.age * 0.7 + enemy.get_instance_id() % 7 * 0.14, 1.0)
+		_text(at + Vector2(6.0 * phase + sin(phase * TAU) * 3.0, -16.0 * phase), "z", Color(Palette.CREAM, 1.0 - phase), 10 + int(8.0 * phase), HORIZONTAL_ALIGNMENT_CENTER, 0)
 
 
 func _draw_popups() -> void:

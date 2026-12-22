@@ -53,6 +53,7 @@ func advance(delta: float, command: int) -> void:
 		-1: target = BRAKE
 	if sprint > 0.0:
 		target = sprint
+	target *= Course.stage.pace_at(d) if not Course.flat else 1.0
 	surge = move_toward(surge, 0.0, SURGE_EBB * delta)
 	target = (minf(target, speed_cap()) + surge) * (1.0 - undertow)
 	if _stop_timer > 0.0:

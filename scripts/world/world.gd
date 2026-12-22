@@ -9,6 +9,7 @@ signal killed(victim: Entity, hit: Hit)
 signal stage_cleared
 signal game_over
 signal intercepted(position: Vector3) ## The laser CIWS burned something out of the air.
+signal called_out(key: String) ## A stunt worth shouting about: the HUD slams up the string `key`.
 signal hit_confirmed(killed: bool) ## Player damage accepted by an enemy, including boss modules.
 
 const NANITE_LIFE := Vector2(0.5, 1.0)
@@ -500,6 +501,9 @@ func kill_style(hit: Hit, victim: Entity) -> void:
 	if hit.weapon == "reflect":
 		trick = "REFLECT"
 		points = 70.0
+	if Feat.KINDS.has(hit.weapon):
+		trick = Feat.KINDS[hit.weapon][0]
+		points = Feat.KINDS[hit.weapon][1]
 	style_event(trick, points)
 	_chain = _chain + 1 if stats.time - _last_kill < CHAIN_GAP else 1
 	_last_kill = stats.time

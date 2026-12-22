@@ -9,6 +9,7 @@ var blast_radius := 4.0
 var by_player := false
 var explodes := true ## Pieces (a blown-off turret) just crash and burn.
 var smokes := true ## Trails fire and black smoke in flight; a snapped pole or a torn-off chunk only tumbles.
+var splat := false ## A soft body: it bursts into spores where it comes down.
 var _smoke := 0.0
 var _age := 0.0
 var _travelled := 0.0
@@ -92,6 +93,12 @@ func _process(delta: float) -> void:
 func _land(ground: float) -> void:
 	var world := World.current
 	var at := Vector3(global_position.x, ground + 0.5, global_position.z)
+	if splat:
+		world.fx.spores(at, 14, 1.6)
+		world.fx.debris(at, 8, [Fx.Debris.FLESH, Fx.Debris.SPORE], 7.0, 0.3, velocity.normalized())
+		Sfx.play("squelch", at, 0.0, 1.2)
+		queue_free()
+		return
 	if not explodes:
 		world.fx.debris(at, 6, [Fx.Debris.METAL, Fx.Debris.ARMOR], 7.0, 0.3, velocity.normalized())
 		world.fx.dust(at, 4, 1.2, Palette.OCHRE)

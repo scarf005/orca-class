@@ -191,6 +191,7 @@ func test_course_is_continuous_and_walkable() -> void:
 			check(not is_nan(h), "height defined at %.0f,%.0f" % [d, u])
 			check(h > Stage1.WATER_LEVEL, "corridor stays above water at %.0f,%.0f" % [d, u])
 		var h0 := Course.height(d, 0.0)
-		check(absf(h0 - previous) < 1.5, "road has no cliffs near d=%.0f" % d)
+		if not Stage1.RAMPS.any(func(ramp: Dictionary) -> bool: return absf(d - ramp.d - ramp.length) < 5.0): # A launch ramp ends in a lip.
+			check(absf(h0 - previous) < 1.5, "road has no cliffs near d=%.0f" % d)
 		previous = h0
 		d += 2.0

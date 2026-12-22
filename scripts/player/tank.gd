@@ -57,6 +57,7 @@ const AREA_ROUNDS := [Armament.Round.CANISTER, Armament.Round.AIRBURST, Armament
 static func round_step(round: Armament.Round) -> float:
 	return 1.0 if round in [Armament.Round.APHE, Armament.Round.APFSDS] else Armament.STAGE_1
 const LOCK_SWITCH := 0.6 ## Another enemy takes a held lock only when this much nearer the reticle.
+const TOY_UNLOCK := 40.0 ## Screen pixels between the sight on a toy and a locked enemy at which the toy takes the gun.
 const SIGHT_RATE := 10.0 ## Per second the chevron's range eases toward the range it rests on.
 const PART_LOCK_RADIUS := 90.0 ## Screen pixels: on a target made of modules, the nearest one within this is locked.
 ## Tuned live in the duel mode, hence static vars.
@@ -78,6 +79,9 @@ const DASH_HEAT := 0.3
 const THROTTLE_HEAT := 0.3 ## Per second of overdrive or brake.
 const COOL_FLOOR := 0.25 ## A wrecked engine still sheds this share of the cooling, so venting always ends.
 const CRUSH_SPEED := 5.0 ## Ground speed above which the tank runs down ground enemies.
+const STOMP_RADIUS := 7.0 ## Around where a leaping hull comes down...
+const STOMP_FALL := 5.0 ## ...falling at least this fast...
+const STOMP_DAMAGE := 300.0 ## ...what it does to everything on the ground there.
 const RAM_DAMAGE := 150.0
 const RAM_COOLDOWN := 0.6 ## Seconds between crushing hits on the same enemy, matching dash recovery.
 const CANISTER_RANGE := 70.0
@@ -106,6 +110,7 @@ var aim_screen := Vector2(DitherView.RESOLUTION) * Vector2(0.5, 0.45)
 var aim_point := Vector3.ZERO
 var aim_target: Entity
 var sight_range := 0.0 ## Smoothed range of the chevron along the barrel.
+var aim_toy: Prop ## The piece of scenery meant to be hit that the sight rests on: the guns go there, whatever stands behind it.
 var _sight_lock: Entity
 var _lay_offset := Vector3.ZERO ## Eased offset of the aimed spot from the locked target's center.
 var using_gamepad := false
@@ -447,6 +452,22 @@ func _land() -> void:
 	world.camera.kick(0.05 * blow)
 	model.rotation.x = -0.18 * blow
 	Sfx.play("impact", global_position, 2.0 * blow, 0.7)
+	if -_air_vy >= STOMP_FALL:
+		_stomp()
+
+
+## Sixty tons coming down: every ground enemy under and around the hull is squashed.
+func _stomp() -> void:
+	var feat := Feat.of("stomp")
+	for entity: Entity in World.current.enemies.duplicate():
+		var enemy := entity as Enemy
+		if enemy == null or enemy.dead or enemy.flying or enemy.hidden or enemy.boss:
+			continue
+		var offset := enemy.global_position - global_position
+		if Vector2(offset.x, offset.z).length() < STOMP_RADIUS + enemy.radius and absf(offset.y) < STOMP_RADIUS:
+			_ram_cooldowns[enemy.get_instance_id()] = RAM_COOLDOWN
+			feat.strike(enemy, STOMP_DAMAGE, (Vector3(offset.x, 0.0, offset.z).normalized() + travel_direction()).normalized())
+	World.current.fx.shockwave(global_position, STOMP_RADIUS, Palette.CREAM, 0.35)
 
 
 ## Water and mud throw spray up behind the tracks while they hold the tank back.
@@ -985,10 +1006,15 @@ func _update_aim(delta: float) -> void:
 		if t >= 0.0 and t < best:
 			best = t
 			aim_target = enemy
+	aim_toy = world.director.scenery.toy_on(origin, origin + dir * best) if world.director else null
+	if aim_toy != null:
+		best = aim_toy.hit_test(origin, origin + dir * best, Scenery.TOY_PAD)
+		aim_target = null
 	var ground := _ray_ground(origin, dir, best)
 	if ground >= 0.0 and ground < best:
 		best = ground
 		aim_target = null
+		aim_toy = null
 	aim_point = origin + dir * best
 	# Turret traverse and gun elevation follow the soft-locked target's lead point, else the aim
 	# point. Seen from the low muzzle, a drone and the ground past it on the sight line are far
@@ -1043,6 +1069,14 @@ func _aim_assist(delta: float) -> void:
 			if distance < best_distance:
 				best_distance = distance
 				best = screen
+	for spec: Scenery.Spec in World.current.director.scenery.toys if World.current.director else []:
+		var toy := spec.node as Prop if is_instance_valid(spec.node) else null
+		if toy == null or toy.dead or toy.is_falling() or cam.is_position_behind(toy.hit_center()) or toy.hit_center().distance_to(global_position) > Scenery.TOY_RANGE:
+			continue
+		var screen := cam.unproject_position(toy.hit_center())
+		if screen.distance_to(aim_screen) < best_distance:
+			best_distance = screen.distance_to(aim_screen)
+			best = screen
 	if best != Vector2.INF:
 		aim_screen = aim_screen.lerp(best, clampf(6.0 * delta, 0.0, 1.0))
 
@@ -1254,7 +1288,9 @@ func _update_charge_lock() -> void:
 		return
 	# Hold the lock through charging and flight, until the target disappears or its shots resolve.
 	# Driving is slowed instead (`_lock_move_factor`) to keep it on screen.
-	if is_instance_valid(charge_lock) and _charge_distance(charge_lock, charge_part) < INF:
+	# Only putting the sight on scenery worth hitting, well off the locked enemy, takes it away.
+	var held := _charge_distance(charge_lock, charge_part) if is_instance_valid(charge_lock) else INF
+	if held < INF and (aim_toy == null or held < TOY_UNLOCK):
 		return
 	charge_lock = null
 	charge_part = ""
@@ -1263,6 +1299,9 @@ func _update_charge_lock() -> void:
 	if _lock_shots.is_empty():
 		lock_charge = 0.0
 	if not is_charging():
+		return
+	if aim_toy != null:
+		charge_candidate = null
 		return
 	var nearest := _nearest_lockable()
 	var candidate: Entity = nearest[0]
@@ -1349,8 +1388,8 @@ func _pick_part(target: Entity) -> String:
 func _pick_coax_target() -> Entity:
 	var held: Entity = coax_target if is_instance_valid(coax_target) else null
 	coax_target = null
-	if modules.lock_factor() <= 0.0:
-		return null # The sight is gone: the guns go where the reticle points.
+	if modules.lock_factor() <= 0.0 or aim_toy != null:
+		return null # The sight is gone, or on scenery worth hitting: the guns go where the reticle points.
 	if is_instance_valid(aim_target) and not aim_target.dead:
 		coax_target = aim_target
 		return coax_target

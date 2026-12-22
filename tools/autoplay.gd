@@ -9,6 +9,9 @@ extends Node
 ##        [--trace-ranges] # every 6 frames: each live enemy's distance ahead of the tank and lateral offset
 ##        [--trace-fire] # one line per enemy projectile with the shooter's kind, to see who actually attacks and how often
 ##        [--storm=30] # start the stage's storm right away for that many seconds, to judge its look
+##        [--start=900] # start the run at this rail distance with the stage's own events from there on
+##        [--marks=100,240] # save a shot as the rail passes each of these distances
+##        [--bot=toy] # shoots the scenery the stage points at first, then the nearest enemy, and drives straight on
 ##        [--trace-damage] # one line per hit on the tank: where, by what, and the hull left after it
 ## Every leap off a launch ramp prints a LEAP line and its landing a LAND line.
 
@@ -19,7 +22,7 @@ var screen: GameScreen
 var bot := "hold"
 var cleared := false
 var deaths := 0
-var kill_sources := {"coax": 0, "cannon": 0, "ram": 0, "dash": 0, "tail": 0, "ciws": 0, "collateral": 0, "reflect": 0, "other": 0}
+var kill_sources := {"coax": 0, "cannon": 0, "ram": 0, "dash": 0, "tail": 0, "ciws": 0, "collateral": 0, "reflect": 0, "feat": 0, "other": 0}
 var _last_tap := -1.0
 var _charge_started := -1.0
 var _shots_seen := 0
@@ -58,7 +61,7 @@ func run() -> int:
 		return 1
 	Game.difficulty = {"easy": Game.Difficulty.EASY, "normal": Game.Difficulty.NORMAL, "hard": Game.Difficulty.HARD}[difficulty]
 	bot = args.get("bot", "hold")
-	if bot not in ["hold", "idle", "tap", "charge"]:
+	if bot not in ["hold", "idle", "tap", "charge", "toy"]:
 		push_error("Unknown bot mode: %s" % bot)
 		return 1
 	var out: String = args.get("out", "builds/auto")
@@ -73,6 +76,13 @@ func run() -> int:
 		shots.append(float(s))
 	Engine.time_scale = float(args.get("scale", "1"))
 	GameTuning.new().load_values(GameTuning.DEFAULT_PATH) # The shipped constants, without the developer's own overrides.
+	if args.has("start"):
+		var number := int(args.get("stage", "1"))
+		var hard := difficulty == "hard"
+		StageEvents.playtest = {"stage": number, "hard": hard, "events": StageDef.of(number).events(hard), "d": float(args.start)}
+	var marks: Array[float] = []
+	for mark: String in String(args.get("marks", "")).split(",", false):
+		marks.append(float(mark))
 	screen = GameScreen.new()
 	screen.checkpoint = args.get("checkpoint", "")
 	screen.stage = int(args.get("stage", "1"))
@@ -82,6 +92,7 @@ func run() -> int:
 		if event.get("peak", false):
 			_peaks[Course.section_at(event.d)] = float(event.d)
 	world.killed.connect(_killed)
+	world.called_out.connect(func(key: String) -> void: print("CALLOUT %s t=%.2f d=%.0f" % [key, world.stats.time, world.rail.d]))
 	world.player.life_lost.connect(func() -> void: deaths += 1)
 	if args.has("trace-damage"):
 		world.player.damaged.connect(func(_tank: Entity, hit: Hit) -> void: print("DAMAGE t=%.2f d=%.0f source=%s kind=%s hp=%.1f" % [world.stats.time, world.rail.d, hit.source.get_script().resource_path.get_file().get_basename() if is_instance_valid(hit.source) else "none", Hit.Kind.keys()[hit.kind], world.player.hp]))
@@ -203,6 +214,8 @@ func run() -> int:
 				Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 				world.fx.particle_count(), world.enemies.size(),
 				world.props.get_child_count()])
+		if not marks.is_empty() and world.rail.d >= marks[0]:
+			get_viewport().get_texture().get_image().save_png("%s/d%04d.png" % [out, int(marks.pop_front())])
 		if not shots.is_empty() and elapsed >= shots[0]:
 			var at: float = shots.pop_front()
 			var stamp := "%03d" % int(at) if at == floorf(at) else "%06.2f" % at # Bursts of fractional shots keep their own files.
@@ -264,9 +277,9 @@ func run() -> int:
 	print("STRUCTURE_CHECK tank_inside_structure=%d samples=%d" % [tank_structure_violations, frames])
 	print("ENEMY_CHECK submerged_frames=%d hidden_frames=%d enemy_frames=%d submerged=%s hidden=%s" % [_submerged.size(), _hidden.size(), _enemy_frames, _worst(_submerged), _worst(_hidden)])
 	print("CAMERA_CHECK pull_in_outside_arenas=%d samples=%d" % [camera_pull_ins, frames])
-	print("PROBE difficulty=%s bot=%s cleared=%s dead=%s time=%.2f d=%.0f lives=%d deaths=%d damage_taken=%.2f kills=%d/%d front_mean=%.2f coax=%d cannon=%d ram=%d dash=%d tail=%d ciws=%d collateral=%d reflect=%d other=%d cannon_shots=%d charged_shots=%d healing_melee=%.2f healing_repair=%.2f" % [
+	print("PROBE difficulty=%s bot=%s cleared=%s dead=%s time=%.2f d=%.0f lives=%d deaths=%d damage_taken=%.2f kills=%d/%d front_mean=%.2f coax=%d cannon=%d ram=%d dash=%d tail=%d ciws=%d collateral=%d reflect=%d feat=%d other=%d cannon_shots=%d charged_shots=%d healing_melee=%.2f healing_repair=%.2f" % [
 		difficulty, bot, cleared and not world.player.dead, world.player.dead, stats.time, world.rail.d, stats.lives, deaths, stats.damage_taken, stats.kills, stats.spawned, front_total / maxi(frames, 1),
-		kill_sources.coax, kill_sources.cannon, kill_sources.ram, kill_sources.dash, kill_sources.tail, kill_sources.ciws, kill_sources.collateral, kill_sources.reflect, kill_sources.other, stats.shots, stats.charged_shots, stats.melee_healing, stats.repair_healing])
+		kill_sources.coax, kill_sources.cannon, kill_sources.ram, kill_sources.dash, kill_sources.tail, kill_sources.ciws, kill_sources.collateral, kill_sources.reflect, kill_sources.feat, kill_sources.other, stats.shots, stats.charged_shots, stats.melee_healing, stats.repair_healing])
 	for action in ["fire", "move_left", "move_right"]:
 		Input.action_release(action)
 	Engine.time_scale = 1.0
@@ -325,7 +338,9 @@ func _comparison_end(world: World) -> void:
 func _killed(_victim: Entity, hit: Hit) -> void:
 	var source := "other"
 	if hit:
-		if hit.is_collateral() or hit.weapon == "collateral":
+		if Feat.KINDS.has(hit.weapon):
+			source = "feat"
+		elif hit.is_collateral() or hit.weapon == "collateral":
 			source = "collateral"
 		elif hit.weapon in ["cannon", "canister", "dash", "reflect"]:
 			source = "cannon" if hit.weapon == "canister" else hit.weapon
@@ -385,6 +400,9 @@ func _drive(world: World, t: float) -> void:
 			_part_health = _module_health(target, aim[_part][2])
 			_part_since = t
 		tank.aim_screen = world.camera.unproject_position(aim[_part][0])
+	elif bot == "toy" and _toy(world) != null:
+		target = _toy(world)
+		tank.aim_screen = world.camera.unproject_position(target.hit_center())
 	elif target:
 		tank.aim_screen = world.camera.unproject_position(target.hit_center())
 	else:
@@ -415,7 +433,7 @@ func _drive(world: World, t: float) -> void:
 	if _ride_ramp(world):
 		return
 	# Hold measures sustained fire without dodging; other bots retain the evasive probe.
-	if bot == "hold":
+	if bot in ["hold", "toy"]:
 		Input.action_release("move_left")
 		Input.action_release("move_right")
 		return
@@ -437,6 +455,21 @@ func _drive(world: World, t: float) -> void:
 		_dodge(world)
 
 
+## The nearest piece of scenery the stage points at, still standing in range ahead of the tank.
+func _toy(world: World) -> Prop:
+	var best: Prop = null
+	for spec in world.director.scenery._blinking:
+		if not spec.has_meta("toy"):
+			continue
+		var toy := spec.get_meta("toy") as Scenery.Spec
+		if not is_instance_valid(toy.node) or toy.has_meta("destroyed") or (toy.node as Prop).is_falling():
+			continue
+		var ahead := toy.d - world.rail.d
+		if ahead > 12.0 and ahead < 100.0 and (best == null or toy.d < Course.to_course(best.global_position).x):
+			best = toy.node as Prop
+	return best
+
+
 func _hold_action(action: String, held: bool) -> void:
 	if held:
 		Input.action_press(action)
@@ -454,6 +487,8 @@ func _ride_ramp(world: World) -> bool:
 			continue
 		Input.action_release("move_left")
 		Input.action_release("move_right")
+		if bot == "toy" or (absf(u - tank.course_u) < 2.0 and Course.stage.ramp_at(d, tank.course_u) < 0.0):
+			return true # A ramp across the whole road needs no lining up, and this bot takes it as it comes.
 		if Course.stage.ramp_at(d, tank.course_u) < 0.0:
 			Input.action_press("move_right" if u > tank.course_u else "move_left")
 		elif tank.anchor_cooldown <= 0.0:

@@ -48,6 +48,8 @@ static func save(number: int, events: Array[Dictionary], hard := false) -> Error
 
 ## Where the event appears on the course: (d, u) of what it spawns, or of its trigger when it spawns nothing.
 static func spot(event: Dictionary) -> Vector2:
+	if event.has("site"):
+		return Vector2(event.site, event.get("u", 0.0))
 	return Vector2(event.d + event.get("ahead", SPAWN_AHEAD.get(event.type, 0.0)), event.get("u", 0.0))
 
 
@@ -55,7 +57,7 @@ static func spot(event: Dictionary) -> Vector2:
 static func place(event: Dictionary, at: Vector2) -> void:
 	var shift := snappedf(at.x - spot(event).x, SNAP)
 	event.d += shift
-	for key in ["at", "hold"]:
+	for key in ["at", "hold", "site"]:
 		if event.has(key):
 			event[key] += shift
 	var u := snappedf(at.y, SNAP)

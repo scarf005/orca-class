@@ -78,6 +78,11 @@ const PROPS := {
 	"raft": [2.5, 1.0, 6.0, true, true, 10, false, false],
 	"city_rubble": [2.5, 2.2, 10.0, true, false, 5, false, false],
 	"subway_entrance": [4.2, 2.85, 20.0, true, false, 15, false, false],
+	"silage": [1.9, 3.8, 8.0, false, false, 40, false, false],
+	"hothouse": [3.5, 3.4, 12.0, true, true, 25, false, false],
+	"pylon": [2.0, 28.0, 60.0, false, false, 120, false, false],
+	"sluice": [3.4, 9.0, 40.0, false, false, 200, false, false],
+	"tanker": [2.6, 3.8, 30.0, false, false, 90, true, false],
 	"tunnel_roof": [12.0, 2.0, 200.0, false, false, 0, false, false],
 	"tunnel_wall": [1.0, 10.5, 200.0, false, false, 0, false, false],
 }
@@ -132,6 +137,9 @@ var _rng := RandomNumberGenerator.new()
 var _next := 0
 var _live: Array[Spec] = []
 var _wires_of := {} ## Pole spec -> the wire decor specs strung from it.
+const TOY_RANGE := 150.0 ## Farther toys leave the sight alone.
+const TOY_PAD := 0.8 ## How far beside a toy the sight still takes it.
+var toys: Array[Spec] = [] ## Scenery the tank is meant to hit: the sight rests on it like on an enemy.
 var _blinking: Array[Spec] = [] ## Decor that flashes on and off, like a ramp's IN sign.
 var _swirling: Array[Spec] = [] ## Decor that turns slowly about its own vertical axis, like quicksand.
 var _groups: Array[Dictionary] = [] ## Compound id -> {piece index: Prop}, filled as pieces stream in.
@@ -824,7 +832,7 @@ func _process(delta: float) -> void:
 	var lit := fmod(Time.get_ticks_msec() * 0.001, 0.6) < 0.4
 	for spec in _blinking:
 		if is_instance_valid(spec.node):
-			spec.node.visible = lit
+			spec.node.visible = lit and not (spec.has_meta("toy") and (spec.get_meta("toy") as Spec).has_meta("destroyed"))
 	for spec in _swirling:
 		if is_instance_valid(spec.node):
 			spec.node.rotate_y(-delta * 0.5)
@@ -1015,54 +1023,128 @@ func _fungus(d0: float, d1: float, density: float) -> void:
 			add("spore_tower", d, u, yaw)
 
 
+## The terraces: the bales the tank sets rolling stand where Stage1.BALES puts them; everything else keeps off the road.
 func _farm() -> void:
-	_scatter("bale", 20.0, 540.0, 38, 14.0, 60.0)
-	_scatter("persimmon", 40.0, 540.0, 10, 20.0, 45.0)
-	for d in [120.0, 260.0, 420.0]:
-		add("house", d + _rng.randf_range(-10, 10), 48.0 * (1.0 if int(d) % 2 else -1.0))
-	add("cultivator", 180.0, 6.0, 0.4)
-	for cd in [110.0, 230.0, 340.0, 440.0, 520.0]:
-		add("husk_cow", cd, _rng.randf_range(12.0, 30.0) * (1.0 if int(cd) % 2 else -1.0), _rng.randf() * TAU)
-	add("bus_stop", 300.0, -8.0)
-	add("car", 360.0, 3.0, 0.3, 2)
-	_scatter("car", 60.0, 560.0, 10, 1.0, 14.0)
-	add_pickup("coax", 150.0, -4.0)
-	add_pickup("micro", 470.0, 5.0)
-	_fungus(200.0, 560.0, 0.5)
+	_toy_bales()
+	_scatter("bale", 20.0, 540.0, 40, 16.0, 60.0)
+	_scatter("persimmon", 40.0, 540.0, 12, 20.0, 45.0)
+	for d in [110.0, 350.0, 530.0]:
+		add("house", d, 44.0 * (1.0 if int(d) % 20 else -1.0))
+	for cd in [60.0, 130.0, 270.0, 345.0, 430.0]:
+		add("husk_cow", cd, _rng.randf_range(16.0, 30.0) * (1.0 if int(cd) % 2 else -1.0), _rng.randf() * TAU)
+	add("cultivator", 344.0, -20.0, 0.4)
+	add_pickup("coax", 196.0, -5.0)
+	add_pickup("micro", 420.0, 0.0)
+	_fungus(200.0, 560.0, 0.4)
+
+
+func _toy_bales() -> void:
+	for i in Stage1.BALES.size():
+		var bale := add("silage", Stage1.BALES[i].x, Stage1.BALES[i].y, 0.0, i * 2 if i % 3 == 0 else i)
+		toys.append(bale)
+		if i in [0, 1, 2, 4, 7]:
+			_point_at(bale, 5.6)
+
+
+## Hangs a blinking arrow over something the tank is meant to hit; it goes out once that is gone.
+func _point_at(toy: Spec, height: float) -> void:
+	var b := LowPoly.new()
+	b.glow = true
+	b.box(Transform3D(Basis(), Vector3(0.0, 1.9, 0.0)), Vector3(0.8, 1.8, 0.4), Palette.AMBER)
+	b.prism(Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0.0, 1.1, 0.0)), 1.3, 1.6, 4, Palette.HOT, 0.0)
+	var foot := float(toy.get_meta("y", Course.height(toy.d, toy.u)))
+	var arrow := add_decor(b.mesh(), toy.d, toy.u, 0.0, foot + height)
+	arrow.set_meta("range", 260.0)
+	arrow.set_meta("toy", toy)
+	_blinking.append(arrow)
+	if toy not in toys:
+		toys.append(toy)
+
+
+## The nearest standing toy on the way from `from` to `to`, or null.
+func toy_on(from: Vector3, to: Vector3) -> Prop:
+	var nearest: Prop = null
+	var best := INF
+	for spec in toys:
+		var prop := spec.node as Prop if is_instance_valid(spec.node) else null
+		if prop == null or prop.dead or prop.is_falling() or prop.global_position.distance_to(from) > TOY_RANGE:
+			continue
+		var t := prop.hit_test(from, to, TOY_PAD)
+		if t >= 0.0 and t < best:
+			best = t
+			nearest = prop
+	return nearest
+
+
+## A row of giants standing along `points` (d, u): the first to be hit takes the rest down in turn, each onto whatever
+## stands between it and the next. Wires hang between them.
+func add_row(kind: String, points: Array[Vector2]) -> void:
+	var group := _groups.size()
+	_groups.append({})
+	var feat := Feat.of("domino")
+	var tall: float = PROPS[kind][1]
+	var before: Spec = null
+	for i in points.size():
+		var ahead := points[mini(i + 1, points.size() - 1)]
+		var back := points[mini(i, points.size() - 2)]
+		var line := Course.to_world(ahead.x, ahead.y) - Course.to_world(back.x, back.y)
+		var spec := add(kind, points[i].x, points[i].y, atan2(-line.x, -line.z) - Course.yaw_at(points[i].x), i)
+		spec.group = group
+		spec.index = i
+		spec.rests_on = i - 1
+		spec.set_meta("falls_along", line.normalized())
+		spec.set_meta("feat", feat)
+		if before != null:
+			_string_wires(before, spec, tall * 0.75)
+		before = spec
+		if i == 0:
+			_point_at(spec, tall + 1.0)
+
+
+func _string_wires(from: Spec, to: Spec, height: float) -> void:
+	var a := Course.ground_at(from.d, from.u) + Vector3.UP * height
+	var b := Course.ground_at(to.d, to.u) + Vector3.UP * height
+	var wire := add_decor(_wire_mesh(a, b, Course.yaw_at(to.d)), to.d, to.u, 0.0, 0.0)
+	wire.set_meta("ends", [a, b])
+	for end: Spec in [from, to]:
+		_wires_of.get_or_add(end, []).append(wire)
 
 
 func _village() -> void:
-	add_compound("zelkova", 590.0, -17.0, 0.0)
-	add("pavilion", 590.0, -8.5, 0.1)
-	add("hall", 900.0, -16.0)
-	add_compound("church", 1160.0, 26.0, -PI * 0.5)
-	var d := 610.0
+	add_compound("zelkova", 572.0, -20.0, 0.0)
+	for tunnel: Array in Stage1.GREENHOUSES:
+		for k in tunnel[1]:
+			add("hothouse", tunnel[0] + k * Stage1.GREENHOUSE_STEP, tunnel[2], 0.0, k)
+	add_row("pylon", Stage1.PYLONS)
+	add_row("pylon", Stage1.CROSSING)
+	add_compound("church", 1190.0, 30.0, -PI * 0.5)
+	add("hall", 1390.0, -20.0)
+	# Houses line the lanes set back from the road, clear of the toys' ground.
+	var d := 720.0
 	while d < 1440.0:
 		for side in [-1.0, 1.0]:
-			if _rng.randf() < 0.75:
-				var u: float = side * _rng.randf_range(13.0, 24.0)
-				if _clear(d, u, 5.0):
-					add("house", d, u)
-					add("wall", d + 5.5, side * 8.5, PI * 0.5 + _rng.randf_range(-0.05, 0.05))
-					if _rng.randf() < 0.5:
-						add("jars", d - 4.0, u - side * 5.5)
-			if _rng.randf() < 0.3:
-				add("house", d + 10.0, side * _rng.randf_range(28.0, 40.0))
+			var toys: bool = (side > 0.0 and d < 940.0) or absf(d - Stage1.STATION.x) < 34.0 or absf(d - 1010.0) < 40.0
+			var u: float = side * _rng.randf_range(19.0, 26.0)
+			if _rng.randf() < 0.7 and not toys and _clear(d, u, 5.0):
+				add("house", d, u)
+				if absf(d - 1280.0) > 60.0:
+					add("wall", d + 5.5, side * 13.0, PI * 0.5 + _rng.randf_range(-0.05, 0.05))
+				if _rng.randf() < 0.5:
+					add("jars", d - 4.0, u - side * 5.5)
+			if _rng.randf() < 0.4:
+				add("house", d + 10.0, side * _rng.randf_range(32.0, 42.0))
 		d += _rng.randf_range(18.0, 26.0)
-	# A few houses stand in the road: blast through or go around.
-	for od in [760.0, 1030.0, 1290.0]:
-		add("house", od, _rng.randf_range(-8.0, 8.0), _rng.randf() * TAU)
-	for gd in [700.0, 1000.0]:
-		for k in 3:
-			add("greenhouse", gd + k * 20.0, 20.0 + k * 1.5, 0.0)
-			add("greenhouse", gd + 10.0 + k * 20.0, -22.0 - k * 1.5, 0.0)
-	_scatter("car", 620.0, 1430.0, 22, 2.0, 16.0)
-	_scatter("persimmon", 620.0, 1430.0, 14, 9.0, 30.0)
-	add_pickup("era", 640.0, -5.0)
-	add_pickup("tail", 1100.0, 5.0)
-	add_pickup("coax", 1210.0, -6.0)
+	_scatter("car", 720.0, 960.0, 7, 0.0, 9.0)
+	_scatter("car", 1060.0, 1430.0, 9, 2.0, 10.0)
+	_scatter("persimmon", 940.0, 1430.0, 12, 12.0, 30.0)
+	add_pickup("era", 700.0, 0.0)
+	add_pickup("tail", 1072.0, 4.0)
+	add_pickup("coax", 1210.0, -5.0)
 	add_pickup("repair", 1400.0, 3.0)
-	_fungus(600.0, 1450.0, 0.9)
+	_fungus(700.0, 1450.0, 0.5)
+	if Game.difficulty == Game.Difficulty.HARD:
+		for i in 4:
+			add("house", Stage1.AMBUSH_HOUSES[i], 20.0 * (-1.0 if i < 2 else 1.0), 0.0, 0)
 
 
 func _school() -> void:
@@ -1085,14 +1167,22 @@ func _reservoir() -> void:
 		d += _rng.randf_range(6.0, 12.0)
 	for pd in [1900.0, 2150.0, 2400.0]:
 		add_decor(PropKit.mesh("pier", int(pd)), pd, -60.0 - _rng.randf_range(0, 20), _rng.randf() * TAU, Stage1.WATER_LEVEL)
-	_scatter("house", 1780.0, 2640.0, 6, 22.0, 40.0, false)
-	_scatter("car", 1800.0, 2640.0, 18, 0.0, 12.0)
-	add_pickup("atgm", 2000.0, 6.0)
-	add_pickup("era", 2150.0, -4.0)
-	add_pickup("tail", 2450.0, 3.0)
-	add_pickup("coax", 2300.0, -5.0)
-	add_pickup("repair", 2560.0, 4.0)
-	_fungus(1760.0, 2660.0, 1.6)
+	for gate: Array in Stage1.SLUICES:
+		var house := add("sluice", gate[0], Stage1.SLUICE_U, 0.0, 0)
+		house.set_meta("y", Course.height(gate[0], 8.0) - 1.6)
+		house.set_meta("washout", {"from": Vector2(gate[0] + 4.0, Stage1.SLUICE_U + 10.0), "flow": Vector2(1.0, 0.14).normalized(), "length": gate[1], "half": gate[2], "depth": 2.0})
+		_point_at(house, 10.6)
+	_scatter("car", 1780.0, 1850.0, 4, 0.0, 9.0)
+	_scatter("car", 2480.0, 2640.0, 5, 0.0, 9.0)
+	for bd in [2060.0, 2208.0, 2420.0]:
+		for i in 3:
+			add("barrel", bd + i * 1.1, -8.0 + i * 0.6, 0.0, i)
+	add_pickup("atgm", 2010.0, 0.0)
+	add_pickup("era", 2190.0, -4.0)
+	add_pickup("coax", 2320.0, -4.0)
+	add_pickup("tail", 2500.0, 3.0)
+	add_pickup("repair", 2580.0, 4.0)
+	_fungus(2560.0, 2660.0, 1.2)
 
 
 func _overpass() -> void:
@@ -1110,22 +1200,28 @@ func _overpass() -> void:
 		deck.group = group
 		deck.index = OVERPASS_PIERS.size() + j
 		deck.rests_on = OVERPASS_PIERS.find(span[2])
+	# Guard rails, but none over the missing span.
 	var d := Stage1.RAMP_UP.y
 	while d < Stage1.RAMP_DOWN.x:
-		add_decor(_rail_mesh(), d, -14.6, 0.0)
-		add_decor(_rail_mesh(), d, 14.6, 0.0)
+		if d < Stage1.DECK_GAP.x or d > Stage1.DECK_GAP.z + 12.0:
+			for side in [-1.0, 1.0]:
+				add_decor(_rail_mesh(), d, side * 14.6, 0.0)
 		d += 12.0
-	add_decor(_gantry_mesh(), 3080.0, 0.0, 0.0)
-	add_decor(_gantry_mesh(), 3260.0, 0.0, 0.0)
-	for td in [3040.0, 3140.0, 3220.0, 3300.0]:
-		add("truck" if _rng.randf() < 0.5 else "car", td, _rng.randf_range(-9.0, 9.0), _rng.randf_range(-0.4, 0.4))
-	_scatter("car", 2680.0, 2890.0, 10, 0.0, 12.0)
-	add_pickup("era", 2950.0, -3.0)
-	add_pickup("tail", 3050.0, 4.0)
-	_fungus(2660.0, 2900.0, 1.8)
+	add_decor(_gantry_mesh(), 3040.0, 0.0, 0.0)
+	add_decor(_gantry_mesh(), 3280.0, 0.0, 0.0)
+	for i in Stage1.TANKERS.size():
+		var tanker := add("tanker", Stage1.TANKERS[i].x, Stage1.TANKERS[i].y, _rng.randf_range(-0.35, 0.35), i)
+		if i == 0:
+			_point_at(tanker, 5.4)
+	_scatter("car", 2680.0, 2730.0, 4, 0.0, 12.0)
+	_scatter("car", 2780.0, 2850.0, 6, 0.0, 12.0)
+	_scatter("car", 2990.0, 3060.0, 4, 2.0, 9.0)
+	add_pickup("era", 2900.0, -3.0)
+	add_pickup("tail", 3040.0, 4.0)
+	_fungus(2660.0, 2850.0, 1.2)
 	if Game.difficulty == Game.Difficulty.HARD:
-		for site in [Vector2(2725.0, -18.0), Vector2(2780.0, 18.0), Vector2(2860.0, -20.0)]:
-			add("house", site.x, site.y, 0.0, 0)
+		for i in 3:
+			add("house", Stage1.AMBUSH_HOUSES[4 + i], 20.0 * (-1.0 if i % 2 == 0 else 1.0), 0.0, 0)
 
 
 func _arena() -> void:
@@ -1145,21 +1241,19 @@ func _arena() -> void:
 	_fungus(3420.0, 3620.0, 1.2)
 
 
-## Explosive barrels in clusters along the road, and a gas station whose pumps go up like bombs.
+## Barrels in clusters between the toys, and the filling station whose pumps go up like bombs.
 func _boom() -> void:
-	var d := 180.0
-	while d < Stage1.SECTION_STARTS[Stage1.Section.ARENA]:
-		if Course.section_at(d) != Stage1.Section.SCHOOL:
-			var u := _rng.randf_range(4.0, 11.0) * (1.0 if _rng.randf() < 0.5 else -1.0)
-			for i in _rng.randi_range(2, 3):
-				add("barrel", d + _rng.randf_range(-2.0, 2.0), u + _rng.randf_range(-2.0, 2.0), _rng.randf() * TAU)
-		d += _rng.randf_range(220.0, 320.0)
-	for station in [[980.0, -14.0], [2880.0, 10.0]]:
-		add("gas_station", station[0], station[1], PI * 0.5)
-		for k in 3:
-			add("gas_pump", station[0] - 2.0 + k * 2.0, station[1], PI * 0.5, k)
-		for k in 4:
-			add("barrel", station[0] + 5.0 + k * 0.8, station[1] + signf(station[1]) * 3.0, 0.0, k)
+	for site: Vector2 in [Vector2(440.0, 13.0), Vector2(1186.0, 6.0), Vector2(1420.0, -7.0), Vector2(1800.0, 6.0), Vector2(2706.0, -6.0), Vector2(3020.0, 7.0)]:
+		for i in 3:
+			add("barrel", site.x + _rng.randf_range(-2.0, 2.0), site.y + _rng.randf_range(-2.0, 2.0), _rng.randf() * TAU)
+	var station := Stage1.STATION
+	var hut := add("gas_station", station.x, station.y, PI * 0.5)
+	_point_at(hut, 7.4)
+	for k in 3:
+		add("gas_pump", station.x - 2.0 + k * 2.0, station.y, PI * 0.5, k)
+	add("tanker", station.x + 9.0, station.y + 3.0, 0.1, 1)
+	for k in 5:
+		add("barrel", station.x - 6.0 + k * 1.2, station.y + 4.5, 0.0, k)
 
 
 ## Giant fungal spires rising from the fields, more often as the stage goes on.
@@ -1168,40 +1262,22 @@ func _spires() -> void:
 	var side := 1.0
 	while d < Stage1.DAM_D - 40.0:
 		var u := side * _rng.randf_range(26.0, 48.0)
-		if Course.section_at(d) == Stage1.Section.RESERVOIR and side < 0.0:
-			u = side * _rng.randf_range(18.0, 22.0)
-		add("fungal_spire", d, u, _rng.randf() * TAU, _rng.randi_range(0, 5))
+		if Course.section_at(d) != Stage1.Section.RESERVOIR and _clear(d, u, 6.0): # The causeway's sides are lake and flood plain.
+			add("fungal_spire", d, u, _rng.randf() * TAU, _rng.randi_range(0, 5))
 		d += lerpf(170.0, 80.0, d / Stage1.DAM_D) + _rng.randf_range(-20.0, 20.0)
 		side = -side
 
 
-## Utility poles along the road with sagging wires between them.
+## Utility poles beside the open stretches, with sagging wires between them.
 func _wires() -> void:
-	for side in [-1.0, 1.0]:
-		var d := 10.0 if side < 0.0 else 30.0
-		var previous := Vector3.INF
-		var previous_pole: Spec = null
-		while d < Stage1.SECTION_STARTS[Stage1.Section.OVERPASS]:
-			var u: float = side * 9.5
-			if Course.section_at(d) == Stage1.Section.RESERVOIR and side < 0.0:
-				previous = Vector3.INF
-				d += 40.0
-				continue
-			if Course.section_at(d) == Stage1.Section.SCHOOL:
-				previous = Vector3.INF
-				d += 40.0
-				continue
-			var pole := add("pole", d, u, 0.0)
-			var top := Course.ground_at(d, u) + Vector3.UP * 9.2
-			if previous != Vector3.INF:
-				var wire := add_decor(_wire_mesh(previous, top, Course.yaw_at(d)), d, u, 0.0, 0.0)
-				wire.set_meta("ends", [previous, top])
-				for end: Spec in [previous_pole, pole]:
-					if not _wires_of.has(end):
-						_wires_of[end] = []
-					_wires_of[end].append(wire)
-			previous = top
-			previous_pole = pole
+	for run: Array in [[10.0, 540.0, -13.0], [30.0, 540.0, 13.0], [720.0, 960.0, -13.0], [1350.0, 1450.0, 13.0]]:
+		var d: float = run[0]
+		var before: Spec = null
+		while d < run[1]:
+			var pole := add("pole", d, run[2], 0.0)
+			if before != null:
+				_string_wires(before, pole, 9.2)
+			before = pole
 			d += 40.0
 
 
@@ -1368,7 +1444,7 @@ func _instantiate(spec: Spec) -> void:
 		prop.burnable = cfg[4]
 		prop.score = cfg[5]
 		prop.explosive = cfg[6]
-		prop.blast_size = {"barrel": 4.0, "gas_pump": 8.0}.get(spec.kind, 4.5)
+		prop.blast_size = {"barrel": 4.0, "gas_pump": 8.0, "tanker": 11.0}.get(spec.kind, 4.5)
 		if cfg[7]:
 			prop.rubble_mesh = PropKit.mesh("rubble", spec.variant)
 		prop.falls = spec.kind in FALLING
@@ -1377,12 +1453,18 @@ func _instantiate(spec: Spec) -> void:
 		prop.fungal = spec.kind in FUNGAL
 		prop.flattens = spec.kind == "veins"
 		prop.debris = _debris(spec.kind)
+		prop.rolls = Roller.KINDS.has(spec.kind)
+		if spec.has_meta("falls_along"):
+			prop.fall_dir = spec.get_meta("falls_along")
+			prop.feat = spec.get_meta("feat")
 		# Position before entering the tree: props register into spatial buckets on entry.
 		prop.position = position
 		prop.rotation = Vector3(spec.tilt.x, yaw, spec.tilt.z)
 		World.current.props.add_child(prop)
 		spec.node = prop
 		prop.died.connect(func(_prop: Entity) -> void: _destroy_spec(spec))
+		if spec.has_meta("washout"):
+			prop.died.connect(func(_prop: Entity) -> void: Washout.release(spec.get_meta("washout")))
 		if spec.group >= 0:
 			_link(spec, prop)
 		if _wires_of.has(spec):
@@ -1442,11 +1524,11 @@ func _debris(kind: String) -> Array:
 			return [Fx.Debris.WOOD, Fx.Debris.ROOF]
 		"wall":
 			return [Fx.Debris.CONCRETE]
-		"gate":
+		"gate", "sluice":
 			return [Fx.Debris.CONCRETE, Fx.Debris.METAL]
 		"jars":
 			return [Fx.Debris.CERAMIC]
-		"greenhouse":
+		"greenhouse", "hothouse":
 			return [Fx.Debris.VINYL, Fx.Debris.METAL, Fx.Debris.FOLIAGE]
 		"pole", "streetlamp", "traffic_light", "road_sign":
 			return [Fx.Debris.CONCRETE, Fx.Debris.METAL]
@@ -1458,7 +1540,11 @@ func _debris(kind: String) -> Array:
 			return [Fx.Debris.METAL, Fx.Debris.PAINT]
 		"bus_stop":
 			return [Fx.Debris.METAL, Fx.Debris.GLASS, Fx.Debris.CONCRETE]
-		"cultivator", "barrel", "gas_pump":
+		"silage":
+			return [Fx.Debris.STRAW, Fx.Debris.VINYL]
+		"pylon":
+			return [Fx.Debris.METAL, Fx.Debris.PAINT]
+		"cultivator", "barrel", "gas_pump", "tanker":
 			return [Fx.Debris.METAL, Fx.Debris.PAINT]
 		"bale", "reeds":
 			return [Fx.Debris.STRAW]

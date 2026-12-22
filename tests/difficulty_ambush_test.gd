@@ -20,7 +20,7 @@ func test_hidden_walker_is_unhittable_and_unlocked_then_attacks() -> void:
 	Game.difficulty = Game.Difficulty.HARD
 	var world := stage()
 	world.director.set_process(false)
-	var enemy := world.director.spawn_ambush({"building_d": 900.0, "kind": "walker"}) as Walker
+	var enemy := world.director.spawn_ambush({"building_d": Stage1.AMBUSH_HOUSES[1], "kind": "walker"}) as Walker
 	var before := enemy.hp
 	enemy.take_hit(Hit.make(Hit.Kind.SHELL, 10000.0, enemy.hit_center()))
 	check_eq(enemy.hp, before, "hidden enemy is invulnerable")
@@ -28,7 +28,7 @@ func test_hidden_walker_is_unhittable_and_unlocked_then_attacks() -> void:
 	check_eq(world.player._lock_distance(enemy), INF, "hidden enemy cannot lock")
 	check(not enemy.visible and enemy.invulnerable, "no hostile outline before emergence")
 	var host := enemy.ambush_host
-	world.player.global_position = Course.ground_at(850.0, -16.0)
+	world.player.global_position = Course.ground_at(Stage1.AMBUSH_HOUSES[1] - 50.0, -16.0)
 	enemy.tick(0.01)
 	check(enemy._ambush_wind > 0.0 and enemy.hidden, "approach starts a hidden dust warning")
 	enemy.tick(0.3)
@@ -36,7 +36,7 @@ func test_hidden_walker_is_unhittable_and_unlocked_then_attacks() -> void:
 	enemy.tick(0.36)
 	check(not enemy.hidden and not enemy.invulnerable and enemy.visible, "emerged enemy is hittable and visible")
 	check(host.dead, "walker breaks through the wall")
-	world.player.global_position = Course.ground_at(840.0, 0.0)
+	world.player.global_position = Course.ground_at(Stage1.AMBUSH_HOUSES[1] - 60.0, 0.0)
 	enemy.tick(0.01)
 	check(enemy.telegraphing(), "walker begins its attack after emergence")
 	enemy.tick(0.9)
@@ -50,7 +50,7 @@ func test_destroying_host_releases_drone_after_warning() -> void:
 	Game.difficulty = Game.Difficulty.HARD
 	var world := stage()
 	world.director.set_process(false)
-	var drone := world.director.spawn_ambush({"building_d": 760.0, "kind": "fpv"}) as FpvDrone
+	var drone := world.director.spawn_ambush({"building_d": Stage1.AMBUSH_HOUSES[0], "kind": "fpv"}) as FpvDrone
 	var host := drone.ambush_host
 	var roof := host.global_position.y + host.height
 	host.die(Hit.make(Hit.Kind.SHELL, 1000.0, host.hit_center()))
@@ -68,12 +68,12 @@ func test_already_destroyed_house_still_releases_ambush() -> void:
 	world.director.scenery.stream(500.0, 100000)
 	var spec: Scenery.Spec
 	for candidate in world.director.scenery.specs:
-		if candidate.d == 760.0 and candidate.kind in ["house", "infested_house"]:
+		if candidate.d == Stage1.AMBUSH_HOUSES[0] and candidate.kind in ["house", "infested_house"]:
 			spec = candidate
 	var host := spec.node as Prop
 	host.die(Hit.make(Hit.Kind.SHELL, 1000.0, host.hit_center()))
 	await frames(2)
-	var drone := world.director.spawn_ambush({"building_d": 760.0, "kind": "fpv"})
+	var drone := world.director.spawn_ambush({"building_d": Stage1.AMBUSH_HOUSES[0], "kind": "fpv"})
 	check(drone.hidden and drone._ambush_wind > 0.0, "destroyed streamed building still triggers its ambush")
 	drone.tick(0.66)
 	check(not drone.hidden, "fallback uses destroyed house position and emerges")
