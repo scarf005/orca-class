@@ -435,3 +435,17 @@ func test_the_quicksand_lies_off_the_tunnel_and_the_ramps() -> void:
 		check(absf(sink.y) + Stage3.SINK_RADIUS < Course.stage.lateral_limit(sink.x) + Stage3.SINK_RADIUS * 0.6, "the funnel at d=%.0f is on the road" % sink.x)
 		check(Course.stage.quicksand_at(sink.x + 2.0, sink.y).z > 0.8, "it is deepest at the centre")
 	check_eq(Course.stage.quicksand_at(5000.0, 0.0), Vector3.ZERO, "the run has none")
+
+
+func test_no_crest_throws_a_hull_at_any_speed_on_its_way_up_a_great_dune() -> void:
+	Course.use(3)
+	var tank := Tank.new()
+	for leap: Dictionary in Stage3.LEAPS:
+		var thrown := []
+		for speed: float in [Rail.CRUISE, Rail.CRUISE + Tank.DASH_SPEED]:
+			for step in int((float(leap.length) + 20.0) * 2.0):
+				var d := float(leap.d) - 20.0 + step * 0.5
+				if Course.stage.hops_at(d) and tank._crest_throws(d, speed):
+					thrown.append([speed, d])
+		check(thrown.is_empty(), "the dune at %.0f carries the hull to its lip (thrown at %s)" % [leap.d, thrown.slice(0, 3)])
+	tank.free()

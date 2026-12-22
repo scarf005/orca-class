@@ -5,13 +5,7 @@ extends StuntCase
 
 func test_the_great_dune_throws_the_tank_onto_the_pack_in_its_lee() -> void:
 	var world := _run_from(195.0, 3)
-	await wait_until(func() -> bool: return world.rail.d > float(Stage3.LEAPS[0].d), 400)
-	await wait_until(func() -> bool: return not world.player.airborne, 60)
-	var hops := 0
-	while world.rail.d < float(Stage3.LEAPS[0].d) + float(Stage3.LEAPS[0].length) - 8.0:
-		await frames(1)
-		hops += int(world.player.airborne)
-	check_eq(hops, 0, "it climbs the dune without hopping")
+	await wait_until(func() -> bool: return world.rail.d > float(Stage3.LEAPS[0].d) + 20.0, 400)
 	await wait_until(func() -> bool: return world.player.airborne, 200)
 	await wait_until(func() -> bool: return not world.player.airborne, 200)
 	check_near(Course.to_course(world.player.global_position).x, Stage3.DUNE_LANDING, 5.0, "it comes down where the pack sleeps")
@@ -26,14 +20,14 @@ func test_each_gate_lets_the_desert_go_over_the_pack_in_the_street() -> void:
 		await wait_until(func() -> bool: return world.rail.d > gate.x - 70.0, 400)
 		var wall := _props(world, "sand_gate", Vector2(gate.x - 1.0, gate.x + 1.0))
 		check_eq(wall.size(), 1, "gate %d stands" % index)
-		var hp := world.player.hp
+		_expose(world)
 		_by.clear()
 		_calls.clear()
 		_shell(world, wall[0])
 		await frames(110)
 		check(_by.get("washout", 0) + _by.get("collateral", 0) >= 7, "the slide at %.0f takes the pack (%s)" % [gate.x, _by])
 		check("SHOUT_WASHOUT" in _calls, "and is called out")
-		check_eq(world.player.hp, hp, "the tank is not touched")
+		check("washout" not in _hurt, "the tank is not touched")
 		cleanup()
 		await frames(1)
 
@@ -57,6 +51,8 @@ func test_a_sled_rides_over_quicksand_and_a_vehicle_does_not() -> void:
 	var at := Course.ground_at(Stage3.SINKS[0].x, Stage3.SINKS[0].y)
 	world.rail.d = Stage3.SINKS[0].x - 60.0
 	world.rail.mode = Rail.Mode.HOLD
+	world.rail.hold_at = world.rail.d
+	world.rail.speed = 0.0
 	for kind: Enemy in [Skimmer.new(), Ugv.new()]:
 		kind.position = at
 		world.add_enemy(kind)

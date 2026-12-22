@@ -15,6 +15,8 @@ func test_the_leap_off_the_flyover_lands_on_the_flotilla() -> void:
 func test_hitting_a_string_of_mines_anywhere_burns_it_both_ways() -> void:
 	var world := _run_from(400.0, 2)
 	world.rail.mode = Rail.Mode.HOLD
+	world.rail.hold_at = world.rail.d
+	world.rail.speed = 0.0
 	world.player.invulnerable = true
 	var line: Array = Stage2.FUSES[1]
 	var mines := _props(world, "mine", Vector2(line[0].x - 1.0, line[-1].x + 1.0))
@@ -33,12 +35,12 @@ func test_each_string_takes_the_packs_along_it() -> void:
 		await wait_until(func() -> bool: return world.rail.d > line[0].x - 60.0, 400)
 		var first := _props(world, "mine", Vector2(line[0].x - 1.0, line[0].x + 1.0))
 		check(not first.is_empty() and not first[0].dead, "string %d is whole when the tank comes to it" % i)
-		var hp := world.player.hp
+		_expose(world)
 		_shell(world, first[0])
 		await frames(150)
 		check(_by.get("chain", 0) >= 7, "it takes the boats moored to it (%s)" % _by)
 		check("SHOUT_CHAIN" in _calls, "and is called out")
-		check_eq(world.player.hp, hp, "the tank 60 m short of it is not touched")
+		check("chain" not in _hurt, "the tank 60 m short of it is not touched")
 		cleanup()
 		await frames(1)
 

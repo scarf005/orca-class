@@ -36,6 +36,8 @@ func test_the_first_pylon_takes_the_row_and_its_mortars_down() -> void:
 			row.append(spec.node as Prop)
 	check_eq(row.size(), Stage1.PYLONS.size(), "the whole row stands")
 	world.rail.mode = Rail.Mode.HOLD
+	world.rail.hold_at = world.rail.d
+	world.rail.speed = 0.0
 	_shell(world, row[0])
 	await frames(60)
 	check(is_instance_valid(row[-1]) and not row[-1].dead, "the last one still stands while the first falls")
@@ -52,12 +54,12 @@ func test_each_sluice_gate_floods_the_pack_below_it() -> void:
 		await wait_until(func() -> bool: return world.rail.d > gate[0] - 50.0, 400)
 		var toy := _toy(world, gate[0])
 		check(toy != null and not toy.dead, "the gate at %.0f stands" % gate[0])
-		var hp := world.player.hp
+		_expose(world)
 		_shell(world, toy)
 		await frames(260)
 		check(_by.get("washout", 0) >= 8, "its flood takes the pack at %.0f (%s)" % [gate[0], _by])
 		check("SHOUT_WASHOUT" in _calls, "and is called out")
-		check_eq(world.player.hp, hp, "the tank on the causeway is not touched")
+		check("washout" not in _hurt, "the tank on the causeway is not touched")
 		cleanup()
 		await frames(1)
 

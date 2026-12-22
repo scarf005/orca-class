@@ -4,6 +4,7 @@ extends TestCase
 
 var _by := {} ## Weapon -> kills.
 var _calls: Array[String] = []
+var _hurt: Array[String] = [] ## Weapons that have hurt the tank since `_expose`.
 
 
 ## Stage `number` with its own events from `d` on; events before `d` never come.
@@ -18,6 +19,13 @@ func _run_from(d: float, number := 1) -> World:
 	world.killed.connect(func(_enemy: Entity, hit: Hit) -> void: _by[hit.weapon] = _by.get(hit.weapon, 0) + 1)
 	world.called_out.connect(func(key: String) -> void: _calls.append(key))
 	return world
+
+
+## Lets the tank be hurt from here on, noting by what: an invulnerable one shows nothing about a stunt's safety.
+func _expose(world: World) -> void:
+	world.player.invulnerable = false
+	_hurt.clear()
+	world.player.damaged.connect(func(_tank: Entity, hit: Hit) -> void: _hurt.append(hit.weapon))
 
 
 func _shell(world: World, target: Entity) -> void:
