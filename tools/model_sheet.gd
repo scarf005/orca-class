@@ -27,6 +27,8 @@ func run() -> int:
 	for kind: String in String(args.get("kind", "abel")).split(",", false):
 		var enemy: Enemy = load(Director.ENEMY_SCRIPTS[kind]).new()
 		enemy.position = at
+		if args.has("weapon"):
+			enemy.set("weapon", args.weapon)
 		if args.has("naval"):
 			enemy.set("naval", true) # A depth-charge barge, not a dune crew.
 		world.add_enemy(enemy)

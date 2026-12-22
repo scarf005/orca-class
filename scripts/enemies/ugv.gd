@@ -99,7 +99,7 @@ func build() -> void:
 	_eye_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_eye_material.albedo_color = Palette.RED
 	_eye.material_override = _eye_material
-	_eye.position = Vector3(0, 1.05, -1.98)
+	_eye.position = Vector3(0, 0.83, -1.6)
 	model.add_child(_eye)
 	_lane = Course.to_course(global_position).y
 	_attack_timer = randf_range(1.2, 2.4)

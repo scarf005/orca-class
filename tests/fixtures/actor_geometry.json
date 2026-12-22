@@ -496,28 +496,28 @@
     },
     "ugv": {
       "barrel_atgm": {
-        "triangles": 48,
-        "sha256": "d34e430a3d2d5e15d34d955a61feb43ee2d8b4578f39988d3fc5531964deca6e"
+        "triangles": 300,
+        "sha256": "2974d3894721f30b9cfb91312cce2712fccd03096c8cb7cb4220086420f90574"
       },
       "barrel_gun": {
-        "triangles": 24,
-        "sha256": "8460e8c506ba7b3979f161a62c4f6941df96339e339a9b36efe5e7e1c7d14cb9"
+        "triangles": 140,
+        "sha256": "0ff3d900f5ae511aa907ce31a21469cf0af4ad9284beb4c2813f815b66addfa4"
       },
       "body": {
-        "triangles": 228,
-        "sha256": "532a0fa50e583e139774bb7b24e71d1706aa2fa0bb982d912188d48ac62d0979"
+        "triangles": 744,
+        "sha256": "0a5a6b2bb92cef9e5933547d8d6785f0a656544fb38e555e4e3fbc05968f21aa"
       },
       "body_supply": {
-        "triangles": 276,
-        "sha256": "afe4860085c6dd71ca568c0b29c40a14a52554b371527af57e6afdd12bfff6a3"
+        "triangles": 828,
+        "sha256": "3ca11b0f28f5817b607d782a3f3c2e73406856a06d399c5962df2688e7e7f4af"
       },
       "eye": {
-        "triangles": 12,
-        "sha256": "b925bec725dd92caf364064ac338b922d88baf3f00daf9e9bb9151dae35f2dfb"
+        "triangles": 20,
+        "sha256": "03feab0c3bd52b62683484217fbe88d90d46b4f2058d64740c5baf99e2232387"
       },
       "turret": {
-        "triangles": 12,
-        "sha256": "ae810e3a62fa0839c686f57512ee060ce56f195fcb0c31da496dd8cace211662"
+        "triangles": 132,
+        "sha256": "1e54392d154e6fd522ad47692f4cc12a178850334c15fe76a500c16f14dc9e45"
       }
     },
     "walker": {
