@@ -213,22 +213,22 @@ func _advance(job: ChunkBuild, deadline := 0) -> bool:
 			var b := job.grid[r * columns + c + 1]
 			var e := job.grid[(r + 1) * columns + c]
 			var f := job.grid[(r + 1) * columns + c + 1]
+			# One colour to a cell, so a border along the road or across it is a straight line and not a row of teeth.
+			var color := _cell_color(a, b, e, f)
 			# Alternate the diagonal so slopes read as facets rather than stripes.
 			if (r + c) % 2 == 0:
-				_face(job.builder, a, b, f)
-				_face(job.builder, a, f, e)
+				job.builder.tri(a, b, f, color, Vector3.UP)
+				job.builder.tri(a, f, e, color, Vector3.UP)
 			else:
-				_face(job.builder, a, b, e)
-				_face(job.builder, b, f, e)
+				job.builder.tri(a, b, e, color, Vector3.UP)
+				job.builder.tri(b, f, e, color, Vector3.UP)
 		job.cursor += 1
 	return job.cursor == total
 
 
-func _face(builder: LowPoly, a: Vector3, b: Vector3, c: Vector3) -> void:
-	var center := (a + b + c) / 3.0
+func _cell_color(a: Vector3, b: Vector3, e: Vector3, f: Vector3) -> Color:
+	var center := (a + b + e + f) * 0.25
 	var course := Course.to_course(center)
-	var normal := (b - a).cross(c - a).normalized()
-	if normal.y < 0.0:
-		normal = -normal
-	var slope := Vector2(normal.x, normal.z).length() / maxf(normal.y, 0.01)
-	builder.tri(a, b, c, Course.ground_color(course.x, course.y, center.y, slope), Vector3.UP)
+	var normal := (f - a).cross(e - b).normalized()
+	var slope := Vector2(normal.x, normal.z).length() / maxf(absf(normal.y), 0.01)
+	return Course.ground_color(course.x, course.y, center.y, slope)
