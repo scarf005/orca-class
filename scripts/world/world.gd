@@ -13,6 +13,8 @@ signal called_out(key: String) ## A stunt worth shouting about: the HUD slams up
 signal hit_confirmed(killed: bool) ## Player damage accepted by an enemy, including boss modules.
 
 const NANITE_LIFE := Vector2(0.5, 1.0)
+const NANITE_SIZE := 0.12 ## Metres across: a nanite at rest is a cube of it, in flight a stroke as wide.
+const NANITE_TRAIL_RATE := 25.0 ## Per second: its tail lags about 40 ms behind it.
 const NANITE_HP := 0.5
 const CHAIN_GAP := 0.5 ## Kills closer together than this keep a chain going.
 ## Chain size -> [trick, style]. Each is awarded once as the chain grows through it.
@@ -183,13 +185,15 @@ func _release_nanites(victim: Entity, hit: Hit) -> void:
 	var count := ceili(total / NANITE_HP)
 	for i in count:
 		var at := victim.hit_center()
-		_nanites.append({"start": at, "at": at, "bend": Vector3(randf_range(-2, 2), randf_range(1, 3), randf_range(-2, 2)), "time": 0.0, "life": randf_range(NANITE_LIFE.x, NANITE_LIFE.y), "hp": total / count})
+		_nanites.append({"start": at, "trail": at, "bend": Vector3(randf_range(-2, 2), randf_range(1, 3), randf_range(-2, 2)), "time": 0.0, "life": randf_range(NANITE_LIFE.x, NANITE_LIFE.y), "hp": total / count})
 
 
 func _update_nanites(delta: float) -> void:
 	if not is_instance_valid(player) or player.dead:
 		_nanites.clear()
+		fx.show_streaks([], Palette.NANITE)
 		return
+	var strokes: Array[Transform3D] = []
 	var target := player.global_position + player.global_basis.z * 2.5 + Vector3.UP
 	if not player.tail.destroyed and is_instance_valid(player.tail.mount):
 		target = player.tail.mount.global_position
@@ -198,15 +202,17 @@ func _update_nanites(delta: float) -> void:
 		particle.time += delta
 		var progress := clampf(particle.time / particle.life, 0.0, 1.0)
 		var at: Vector3 = particle.start.lerp(target, progress * progress) + particle.bend * sin(progress * PI)
-		fx.spawn(Fx.Kind.GLOW, at, Vector3.ZERO, 0.07, 0.24, Palette.NANITE, {"end_size": 0.08})
-		fx.beam(particle.at, at, Palette.NANITE, 0.08, 0.06)
-		particle.at = at
+		var trail: Vector3 = particle.trail.lerp(at, 1.0 - exp(-delta * NANITE_TRAIL_RATE))
+		particle.trail = trail
+		var along := at - trail
+		strokes.append(Fx.streak(trail, along if along.length() > NANITE_SIZE else Vector3.FORWARD * NANITE_SIZE, NANITE_SIZE))
 		if progress >= 1.0:
 			if player._respawn <= 0.0:
 				var before := player.hp
 				player.hp = minf(player.max_hp, player.hp + particle.hp)
 				stats.melee_healing += player.hp - before
 			_nanites.remove_at(i)
+	fx.show_streaks(strokes, Palette.NANITE)
 
 
 func register(entity: Entity) -> void:

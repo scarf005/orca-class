@@ -60,4 +60,4 @@ func test_nonlethal_dart_boss_impacts_do_not_create_fireballs() -> void:
 		world.player.charge_lock = boss
 		world.player._fire_shell(Armament.Round.APFSDS, boss.hit_center() + Vector3.BACK * 40.0, Vector3.FORWARD, 1.0)
 		check(boss.hp < before if boss is Gunship else boss.parts.any(func(p: Colossus.Part) -> bool: return p.cap < 100000.0), "the real boss accepts the dart hit")
-		check_eq(world.fx._transients.filter(func(t: Dictionary) -> bool: return t.has("fireball")).size(), 0, "a non-explosive dart impact has no fireball on %s" % kind)
+		check_eq(world.fx._fireballs.size(), 0, "a non-explosive dart impact has no fireball on %s" % kind)

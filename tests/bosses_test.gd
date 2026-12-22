@@ -1125,11 +1125,11 @@ func test_gunship_crashes_into_the_dam_face_in_plain_view() -> void:
 	check(target.y > Course.height_at(target) + 6.0, "well above the ground there, up where the camera sees the face")
 	check_near(at.y, 30.0, 0.5, "it comes down on the side of the dam it was over")
 	check(Course.to_course(Dam.crash_point(500.0)).y <= 60.5, "a far-off crash is pulled toward the middle of the wall")
-	var before := world.fx._transients.size()
+	var before := world.fx._transients.size() + world.fx._fireballs.size()
 	var chained := world.fx._delayed.size()
 	boss._crash = 0.01
 	boss._update_crash(0.1)
-	check(world.fx._transients.size() > before + 10, "the impact throws a heap of fireballs and shockwaves")
+	check(world.fx._transients.size() + world.fx._fireballs.size() > before + 10, "the impact throws a heap of fireballs and shockwaves")
 	check(world.fx._delayed.size() >= chained + 7, "blasts chain on after the first")
 	check(boss.dead, "the crash kills the gunship")
 

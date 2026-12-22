@@ -74,6 +74,17 @@ class Particle:
 	var layer := 0 ## Debris sprite in the texture array.
 	var water := false ## Bouncing over water: it splashes in and sinks instead.
 
+
+## One ball of an explosion. All of them draw in a single call: a chain of blasts keeps hundreds burning at once.
+class Fireball:
+	var position := Vector3.ZERO
+	var turn := Basis.IDENTITY
+	var radius := Vector2.ONE ## At birth and at the end.
+	var age := 0.0
+	var life := 1.0
+	var seed := 0.0
+
+
 static var _solid_material := _debris_material()
 static var _glow_material := _fade_material(true)
 static var _flame_material := _flame()
@@ -90,6 +101,11 @@ var _buffers := {} ## Kind -> PackedFloat32Array uploaded to the MultiMesh in on
 static var _mesh_cache := {} ## Unit-sized transient meshes by name and color.
 static var _shaders_warmed := false
 var _transients: Array[Dictionary] = []
+var _fireballs: Array[Fireball] = []
+var _fireball_instance: MultiMeshInstance3D
+var _fireball_buffer := PackedFloat32Array()
+var _streak_instance: MultiMeshInstance3D
+var _streak_buffer := PackedFloat32Array()
 const SPLASH_RING_CAP := 12 ## Live splash rings at most: a collapsing block's shards would otherwise sheet the water white.
 var _splash_rings := [] ## Untyped: freed rings must be filterable.
 var _scorches: Array[MeshInstance3D] = []
@@ -148,6 +164,10 @@ func _ready() -> void:
 		add_child(instance)
 		_multimeshes[kind] = multimesh
 		_buffers[kind] = PackedFloat32Array()
+	_fireball_instance = _batch(_fireball_mesh(), _fireball_material)
+	add_child(_fireball_instance)
+	_streak_instance = _batch(_beam_mesh(Palette.WHITE), _flame_material)
+	add_child(_streak_instance)
 	for i in FLASH_LIGHTS:
 		var light := OmniLight3D.new()
 		light.light_color = Palette.PEACH
@@ -189,7 +209,13 @@ func _warm_shaders() -> void:
 		instance.multimesh = mesh
 		instance.material_override = source.material_override
 		view.add_child(instance)
-	for mat in [_fireball_material, _glow_material, _flame_material, LowPoly.flesh_material,
+	for source: MultiMeshInstance3D in [_fireball_instance, _streak_instance]:
+		var batch := _batch(source.multimesh.mesh, source.material_override)
+		var whole := PackedFloat32Array()
+		_append_instance(whole, Transform3D.IDENTITY, Color.WHITE, Vector2.ZERO)
+		_upload(batch.multimesh, whole)
+		view.add_child(batch)
+	for mat in [_glow_material, _flame_material, LowPoly.flesh_material,
 			LowPoly.flesh_glow_material, LowPoly.vivid_lit_material, LowPoly.vivid_glow_material]:
 		var instance := MeshInstance3D.new()
 		instance.mesh = _fireball_mesh()
@@ -334,6 +360,7 @@ func _process(delta: float) -> void:
 	_update_delayed(delta)
 	_update_emitters(delta)
 	_update_transients(delta)
+	_update_fireballs(delta)
 	for light in _flashes:
 		if light.light_energy > 0.0:
 			light.light_energy = move_toward(light.light_energy, 0.0, delta * 30.0)
@@ -357,11 +384,7 @@ func _update_transients(delta: float) -> void:
 			node.basis = basis * Basis.from_scale(Vector3(1.0 - k, 1.0 - k, 1.0))
 		elif t.grow != Vector2.ONE:
 			node.scale = Vector3.ONE * lerpf(t.grow.x, t.grow.y, 1.0 - pow(1.0 - k, 3.0))
-		if t.has("fireball"):
-			node.material_override.set_shader_parameter("progress", k)
-			node.position.y += delta * 1.5
-		else:
-			node.material_override.set_shader_parameter("instance_alpha", 1.0 - smoothstep(t.fade_from, 1.0, k))
+		node.material_override.set_shader_parameter("instance_alpha", 1.0 - smoothstep(t.fade_from, 1.0, k))
 		keep.append(t)
 	_transients = keep
 
@@ -382,17 +405,70 @@ static func _fireball_mesh() -> Mesh:
 ## One ball of an explosion: it swells from `start` to `end` radius while its bands cool and it
 ## breaks up. Drawn crisp (never dithered) on the actor layer.
 func fireball(position: Vector3, start: float, end: float, life: float) -> void:
-	var mesh := _fireball_mesh()
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.position = position
-	node.rotation = Vector3(randf() * TAU, randf() * TAU, 0.0)
-	node.material_override = _fireball_material.duplicate()
-	node.layers |= ActorLayer.LAYER
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.material_override.set_shader_parameter("seed", randf())
-	add_child(node)
-	_transients.append({"node": node, "age": 0.0, "life": life, "grow": Vector2(start, end), "fade_from": 1.0, "fireball": true})
+	var ball := Fireball.new()
+	ball.position = position
+	ball.turn = Basis.from_euler(Vector3(randf() * TAU, randf() * TAU, 0.0))
+	ball.radius = Vector2(start, end)
+	ball.life = life
+	ball.seed = randf()
+	_fireballs.append(ball)
+
+
+## Draws any number of copies of `mesh` in one call, crisp on the actor layer.
+static func _batch(mesh: Mesh, material: Material) -> MultiMeshInstance3D:
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = MultiMesh.new()
+	instance.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	instance.multimesh.use_colors = true
+	instance.multimesh.use_custom_data = true
+	instance.multimesh.mesh = mesh
+	instance.material_override = material
+	instance.layers |= ActorLayer.LAYER
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.custom_aabb = AABB(Vector3(-5000, -500, -5000), Vector3(10000, 1000, 10000))
+	return instance
+
+
+static func _append_instance(buffer: PackedFloat32Array, place: Transform3D, color: Color, custom: Vector2) -> void:
+	var b := place.basis
+	var o := place.origin
+	buffer.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z,
+		color.r, color.g, color.b, color.a, custom.x, custom.y, 0.0, 0.0]))
+
+
+static func _upload(multimesh: MultiMesh, buffer: PackedFloat32Array) -> void:
+	var count := buffer.size() / STRIDE
+	if count > multimesh.instance_count:
+		multimesh.instance_count = maxi(64, nearest_po2(count))
+	if count > 0:
+		buffer.resize(multimesh.instance_count * STRIDE)
+		multimesh.buffer = buffer
+	multimesh.visible_instance_count = count
+
+
+## Swells, lifts and uploads every burning ball.
+func _update_fireballs(delta: float) -> void:
+	var burning: Array[Fireball] = []
+	_fireball_buffer.resize(0)
+	for ball in _fireballs:
+		ball.age += delta
+		var k := ball.age / ball.life
+		if k >= 1.0:
+			continue
+		burning.append(ball)
+		ball.position.y += delta * 1.5
+		_append_instance(_fireball_buffer, Transform3D(ball.turn * lerpf(ball.radius.x, ball.radius.y, 1.0 - pow(1.0 - k, 3.0)), ball.position), Color.WHITE, Vector2(k, ball.seed))
+	_fireballs = burning
+	_upload(_fireball_instance.multimesh, _fireball_buffer)
+
+
+## Shows exactly these strokes until the next call: for things that fly by the hundred, where `beam` would add a node
+## each every frame.
+func show_streaks(strokes: Array[Transform3D], color: Color) -> void:
+	_streak_buffer.resize(0)
+	for stroke in strokes:
+		_append_instance(_streak_buffer, stroke, color, Vector2.ZERO)
+	_upload(_streak_instance.multimesh, _streak_buffer)
 
 
 func _transient(mesh: Mesh, xf: Transform3D, life: float, glow: bool, grow := Vector2.ONE, fade_from := 0.3, flame := false) -> MeshInstance3D:
@@ -771,17 +847,29 @@ func impact_star(position: Vector3, size: float, color := Palette.WHITE) -> void
 	muzzle_flash(position, toward, size, color)
 
 
+static func _beam_mesh(color: Color) -> Mesh:
+	return _cached("beam", color, func(b: LowPoly, c: Color) -> void:
+		b.box(Transform3D(Basis(), Vector3(0, 0, -0.5)), Vector3.ONE, c))
+
+
+## Scales in the beam's own frame: `Basis.scaled` would stretch it along world axes instead.
+static func _beam_basis(along: Vector3, width: float) -> Basis:
+	var up := Vector3.UP if absf(along.normalized().y) < 0.99 else Vector3.RIGHT
+	return Basis.looking_at(along, up) * Basis.from_scale(Vector3(width, width, along.length()))
+
+
+## Where a stroke from `from` along `along` lies, for `show_streaks`.
+static func streak(from: Vector3, along: Vector3, width: float) -> Transform3D:
+	return Transform3D(_beam_basis(along, width), from)
+
+
 ## A straight glowing line, used for laser zaps and designator lines.
 func beam(from: Vector3, to: Vector3, color: Color, width := 0.12, life := 0.06, collapse := false) -> void:
 	var length := from.distance_to(to)
 	if length < 0.01:
 		return
-	var mesh := _cached("beam", color, func(b: LowPoly, c: Color) -> void:
-		b.box(Transform3D(Basis(), Vector3(0, 0, -0.5)), Vector3.ONE, c))
-	var up := Vector3.UP if absf((to - from).normalized().y) < 0.99 else Vector3.RIGHT
-	# Scale in the beam's own frame: `Basis.scaled` would stretch it along world axes instead.
-	var basis := Basis.looking_at(to - from, up) * Basis.from_scale(Vector3(width, width, length))
-	_transient(mesh, Transform3D(basis, from), life / maxf(BEAM_SHRINK_SPEED, 0.1) if collapse else life, true, Vector2.ONE, 0.9 if collapse else 0.5, true)
+	var basis := _beam_basis(to - from, width)
+	_transient(_beam_mesh(color), Transform3D(basis, from), life / maxf(BEAM_SHRINK_SPEED, 0.1) if collapse else life, true, Vector2.ONE, 0.9 if collapse else 0.5, true)
 	if collapse:
 		_transients[-1].beam_basis = basis
 

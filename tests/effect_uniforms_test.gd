@@ -26,12 +26,20 @@ func test_fireballs_cool_independently() -> void:
 	var fx := _fx()
 	fx.fireball(Vector3.ZERO, 1.0, 3.0, 1.0)
 	fx.fireball(Vector3.RIGHT, 1.0, 3.0, 2.0)
-	var first: ShaderMaterial = fx._transients[0].node.material_override
-	var second: ShaderMaterial = fx._transients[1].node.material_override
-	fx._update_transients(0.25)
-	check_eq(first.get_shader_parameter("progress"), 0.25, "the first fireball cools")
-	check_eq(second.get_shader_parameter("progress"), 0.125, "the second fireball cools more slowly")
-	check(Fx._fireball_material != first and Fx._fireball_material != second, "new fireballs use an unmodified template")
+	fx._update_fireballs(0.25)
+	var drawn := fx._fireball_instance.multimesh
+	check_eq(drawn.visible_instance_count, 2, "both balls are drawn, in one call")
+	var sent := fx._fireball_buffer
+	check_near(sent[16], 0.25, 0.001, "the first fireball cools")
+	check_near(sent[Fx.STRIDE + 16], 0.125, 0.001, "the second fireball cools more slowly")
+	var first := Basis(Vector3(sent[0], sent[4], sent[8]), Vector3(sent[1], sent[5], sent[9]), Vector3(sent[2], sent[6], sent[10]))
+	check_near(first.get_scale().x, lerpf(1.0, 3.0, 1.0 - pow(0.75, 3.0)), 0.001, "the first has swollen by its own age")
+	check_near(sent[Fx.STRIDE + 3], 1.0, 0.001, "each stays where it went off")
+	fx._update_fireballs(0.75)
+	check_eq(drawn.visible_instance_count, 1, "a burnt-out ball is no longer drawn")
+	check_near(fx._fireball_buffer[16], 0.5, 0.001, "the other burns on")
+	fx._update_fireballs(1.0)
+	check_eq(drawn.visible_instance_count, 0, "until it is out too")
 	fx.queue_free()
 
 

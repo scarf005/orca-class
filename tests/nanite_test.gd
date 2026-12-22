@@ -48,6 +48,30 @@ func test_ram_kill_heals_over_time_and_follows_tank() -> void:
 	check_eq(world._nanites.size(), 0, "all particles arrive within one second")
 
 
+func test_a_swarm_of_nanites_draws_its_streaks_without_a_node_each() -> void:
+	var world := _rig()
+	for i in 12:
+		var enemy := Ugv.new()
+		enemy.position = world.player.global_position + Vector3(i % 4 * 6.0 - 9.0, 0.0, -20.0 - i / 4 * 6.0)
+		world.add_enemy(enemy)
+		enemy.set_process(false)
+		var ram := Hit.make(Hit.Kind.RAM, 9999.0, enemy.hit_center())
+		ram.source = world.player
+		ram.salvage = true
+		enemy.take_hit(ram)
+	var swarm := world._nanites.size()
+	check(swarm > 100, "a dozen rammed at once shed %d nanites" % swarm)
+	var nodes := world.fx.get_child_count()
+	for i in 20: # Into the air: the longest of them flies for a second.
+		world._update_nanites(1.0 / 60.0)
+	check_eq(world.fx.get_child_count(), nodes, "their streaks add no nodes")
+	var drawn := world.fx._streak_instance.multimesh
+	check_eq(drawn.visible_instance_count, swarm, "every one of them is drawn")
+	_arrive(world)
+	world._update_nanites(1.0 / 60.0)
+	check_eq(drawn.visible_instance_count, 0, "and none is left once they have arrived")
+
+
 func test_dash_lash_kill_heals() -> void:
 	var world := _rig()
 	var enemy := _enemy(world, world.player.global_position + Vector3.RIGHT * 5.0)
