@@ -28,6 +28,7 @@ func _init() -> void:
 	max_hp = 8.0
 	hp = 8.0
 	radius = 1.0
+	blast_size = 1.0
 	center_height = 1.0
 	stabbable = true
 	score = 120

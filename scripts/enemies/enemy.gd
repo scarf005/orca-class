@@ -17,7 +17,8 @@ var velocity := Vector3.ZERO
 var track_velocity := Vector3.ZERO ## Smoothed `velocity` for lead: steady through hitstop and lane hops.
 var stabbable := false
 var weakness := {} ## Hit.Kind -> damage multiplier.
-var death_radius := 2.0 ## Size of the death blast: half the model's longest side, set once it is built.
+var death_radius := 2.0 ## Size of the death blast: `blast_size`, or half the model's longest side, set once it is built.
+var blast_size := 0.0 ## Set where stalks, masts or pennants reach past the body: they must not widen its blast.
 var debris: Array = [Fx.Debris.ARMOR, Fx.Debris.METAL] ## Fx.Debris materials it breaks into.
 var drop := ""
 var boss := false
@@ -91,7 +92,9 @@ func _ready() -> void:
 	if trails:
 		FlyerTrail.follow(self)
 	var extent := visual_bounds().size
-	if extent != Vector3.ZERO:
+	if blast_size > 0.0:
+		death_radius = blast_size
+	elif extent != Vector3.ZERO:
 		death_radius = maxf(extent.x, maxf(extent.y, extent.z)) * 0.5
 	ActorLayer.mark(self, ActorLayer.HOSTILE)
 	_last_position = global_position

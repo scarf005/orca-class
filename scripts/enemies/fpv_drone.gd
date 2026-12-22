@@ -41,6 +41,7 @@ func _init() -> void:
 	max_hp = 4.0
 	hp = 4.0
 	radius = 0.9
+	blast_size = 0.75
 	flying = true
 	trails = true
 	interceptable = true

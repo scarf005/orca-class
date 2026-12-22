@@ -6,8 +6,13 @@ func test_the_leap_off_the_flyover_lands_on_the_flotilla() -> void:
 	var world := _run_from(15.0, 2)
 	await wait_until(func() -> bool: return world.player.airborne, 400)
 	check_near(world.rail.d, Stage2.FLYOVER_END, 4.0, "the tank leaves the flyover's broken end")
+	var early: Array[String] = [] # The tail may spear a boat on the way down.
+	world.killed.connect(func(_enemy: Entity, hit: Hit) -> void:
+		if world.player.airborne:
+			early.append(hit.weapon))
 	await wait_until(func() -> bool: return not world.player.airborne, 200)
 	check(world.rail.d > Stage2.LANDING - 16.0 and world.rail.d < Stage2.LANDING + 6.0, "it comes down among the boats (d=%.0f)" % world.rail.d)
+	check(early.count("collateral") == 0, "no boat's blast sweeps the others away before the tracks touch down (%s)" % [early])
 	check(_by.get("stomp", 0) >= Feat.GOAL, "and flattens those around it (%s)" % _by)
 	check("SHOUT_BIG_STOMP" in _calls, "which is called out")
 
