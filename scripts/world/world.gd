@@ -93,6 +93,7 @@ func start_stage(checkpoint := "") -> void:
 	player = Tank.new()
 	player.name = "Player"
 	add_child(player)
+	stats.par = Course.stage.par
 	director.begin(checkpoint)
 	terrain.stream(rail.d, true)
 

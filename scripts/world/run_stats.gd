@@ -18,6 +18,7 @@ const FATIGUE_RECOVERY := 0.5 ## Repeats a trick sheds per second; each use adds
 const FATIGUE_MAX := 3.0 ## A spammed trick still pays an eighth, and a short rest brings it back.
 
 var score := 0
+var par := 300000.0 ## The stage's `StageDef.par`.
 var combo := 0 ## Kills in a row without a gap longer than COMBO_WINDOW (results stat).
 var max_combo := 0
 var combo_timer := 0.0
@@ -115,9 +116,9 @@ func accuracy() -> float:
 	return float(shot_hits) / float(maxi(shots, 1))
 
 
-## Rank from score per difficulty plus kill ratio and damage taken.
+## Rank from the score against the stage's par, the kill ratio, accuracy and damage taken.
 func rank() -> String:
-	var points := score / 4000.0
+	var points := score / par * 75.0
 	points += kill_ratio() * 60.0
 	points -= damage_taken / 25.0
 	points += accuracy() * 20.0

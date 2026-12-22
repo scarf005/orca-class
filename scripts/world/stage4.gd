@@ -73,6 +73,7 @@ var _far := make_noise(101, 0.006)
 
 func _init() -> void:
 	number = 4
+	par = 1600000.0
 	city = true
 	water_slows = true
 	standoff = 0.6

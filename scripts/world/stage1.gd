@@ -77,6 +77,7 @@ var _fungus := make_noise(23, 0.018)
 
 func _init() -> void:
 	number = 1
+	par = 1000000.0
 	plan = PLAN
 	section_starts.assign(SECTION_STARTS)
 	checkpoints = {"": 0.0, "midboss": MIDBOSS_D - 110.0, "boss": SECTION_STARTS[Section.ARENA] - 40.0, "duel": Director.DUEL_D}

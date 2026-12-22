@@ -131,6 +131,7 @@ var frontage_gaps: Array[Dictionary] = []
 
 func _init() -> void:
 	number = 2
+	par = 1100000.0
 	city = true
 	street_level = WATER_LEVEL
 	standoff = 0.6

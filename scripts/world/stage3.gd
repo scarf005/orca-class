@@ -89,6 +89,7 @@ var mounds: Array[Dictionary] = [] ## {d, u, swell, crater}: the live bulges, wh
 
 func _init() -> void:
 	number = 3
+	par = 1000000.0
 	city = true
 	standoff = 0.6
 	plan = PLAN

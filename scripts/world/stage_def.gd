@@ -7,6 +7,7 @@ var number := 1
 var plan_start := -500.0 ## Where the road plan begins; the road runs straight before it.
 var plan: Array = [] ## [length, turn in degrees] pieces from plan_start.
 var section_starts: Array[float] = []
+var par := 300000.0 ## What a steady run scores: untouched it ranks A; an S takes more style than that.
 var checkpoints := {"": 0.0} ## Name -> rail distance to start from.
 var coax_tiers := {} ## Checkpoint name -> the coax tier a run starts with there.
 var start_rws := false ## Whether the tank starts with the RWS fitted.

@@ -67,6 +67,25 @@ func test_rank_rewards_score_and_punishes_damage() -> void:
 	check_eq(high_score.rank(), "A", "the same run with more score reaches A")
 
 
+## The numbers are those of a bot that only fires the gun at the nearest enemy and is never hit (tools/autoplay.gd).
+func test_every_stage_ranks_a_steady_run_a_and_keeps_s_for_style() -> void:
+	for number: int in [1, 2, 3, 4]:
+		var world := stage("", false, number)
+		var ranked := func(share: float, damage: float) -> String:
+			var stats := world.stats
+			stats.score = int(StageDef.of(number).par * share)
+			stats.kills = 96
+			stats.spawned = 100
+			stats.shots = 100
+			stats.shot_hits = 38
+			stats.damage_taken = damage
+			return stats.rank()
+		check_eq(ranked.call(1.0, 0.0), "A", "stage %d: a steady run untouched" % number)
+		check_eq(ranked.call(1.25, 100.0), "S", "stage %d: a quarter over par, with a few knocks" % number)
+		check_eq(ranked.call(0.5, 200.0), "B", "stage %d: half of par" % number)
+		check_eq(ranked.call(0.1, 600.0), "C", "stage %d: hardly anything, and battered" % number)
+
+
 func test_best_only_improves() -> void:
 	if not TestCase.is_isolated():
 		skip("persistent best checks require isolated test storage")

@@ -277,9 +277,9 @@ func run() -> int:
 	print("STRUCTURE_CHECK tank_inside_structure=%d samples=%d" % [tank_structure_violations, frames])
 	print("ENEMY_CHECK submerged_frames=%d hidden_frames=%d enemy_frames=%d submerged=%s hidden=%s" % [_submerged.size(), _hidden.size(), _enemy_frames, _worst(_submerged), _worst(_hidden)])
 	print("CAMERA_CHECK pull_in_outside_arenas=%d samples=%d" % [camera_pull_ins, frames])
-	print("PROBE difficulty=%s bot=%s cleared=%s dead=%s time=%.2f d=%.0f lives=%d deaths=%d damage_taken=%.2f kills=%d/%d front_mean=%.2f coax=%d cannon=%d ram=%d dash=%d tail=%d ciws=%d collateral=%d reflect=%d feat=%d other=%d cannon_shots=%d charged_shots=%d healing_melee=%.2f healing_repair=%.2f" % [
+	print("PROBE difficulty=%s bot=%s cleared=%s dead=%s time=%.2f d=%.0f lives=%d deaths=%d damage_taken=%.2f kills=%d/%d front_mean=%.2f coax=%d cannon=%d ram=%d dash=%d tail=%d ciws=%d collateral=%d reflect=%d feat=%d other=%d cannon_shots=%d charged_shots=%d healing_melee=%.2f healing_repair=%.2f score=%d accuracy=%.2f rank=%s" % [
 		difficulty, bot, cleared and not world.player.dead, world.player.dead, stats.time, world.rail.d, stats.lives, deaths, stats.damage_taken, stats.kills, stats.spawned, front_total / maxi(frames, 1),
-		kill_sources.coax, kill_sources.cannon, kill_sources.ram, kill_sources.dash, kill_sources.tail, kill_sources.ciws, kill_sources.collateral, kill_sources.reflect, kill_sources.feat, kill_sources.other, stats.shots, stats.charged_shots, stats.melee_healing, stats.repair_healing])
+		kill_sources.coax, kill_sources.cannon, kill_sources.ram, kill_sources.dash, kill_sources.tail, kill_sources.ciws, kill_sources.collateral, kill_sources.reflect, kill_sources.feat, kill_sources.other, stats.shots, stats.charged_shots, stats.melee_healing, stats.repair_healing, stats.score, stats.accuracy(), stats.rank()])
 	for action in ["fire", "move_left", "move_right"]:
 		Input.action_release(action)
 	Engine.time_scale = 1.0
