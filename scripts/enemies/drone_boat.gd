@@ -10,6 +10,7 @@ const RAM_SPEED := 48.0
 
 var state := State.APPROACH
 var _wind := 0.0
+var _air := Vector3.ZERO ## Its velocity while it is flying through the air (see hurl).
 var _ram_left := 3.0
 var _direction := Vector3.ZERO
 var _wake_left := 0.0
@@ -50,6 +51,32 @@ func build() -> void:
 	_motor = Sfx.loop("boat_motor", self, -8.0)
 
 
+## Thrown off the crest of a wave: it flies until it comes down, and breaks up there.
+func hurl(velocity_value: Vector3) -> void:
+	_air = velocity_value
+
+
+func _tumble(delta: float) -> void:
+	_air.y -= 20.0 * delta
+	global_position += _air * delta
+	model.rotation += Vector3(3.1, 0.6, 2.2) * delta
+	if _motor:
+		_motor.pitch_scale = 2.2 # The screw races out of the water.
+	if _air.y < 0.0 and global_position.y <= maxf(Water.surface_at(global_position), Course.height_at(global_position)):
+		die(Hit.make(Hit.Kind.BLAST, 0.0, hit_center(), Vector3.UP))
+
+
+## Moored: it rides the swell.
+func _doze() -> void:
+	super()
+	_float(2.0)
+
+
+func _float(pace: float) -> void:
+	var surface := Water.surface_at(global_position)
+	global_position.y = (surface if surface > -INF else Course.height_at(global_position)) + sin(age * pace + _phase) * 0.06
+
+
 func flash_period() -> float:
 	return lerpf(0.08, 0.4, clampf(_wind / (WARN_TIME * Game.telegraph_scale()), 0.0, 1.0))
 
@@ -57,6 +84,11 @@ func flash_period() -> float:
 func behave(delta: float) -> void:
 	var tank := player()
 	if tank == null or tank.dead or is_staggered():
+		return
+	if _air != Vector3.ZERO:
+		_tumble(delta)
+		return
+	if ride != null:
 		return
 	var toward := tank.global_position - global_position
 	toward.y = 0.0
@@ -95,8 +127,7 @@ func behave(delta: float) -> void:
 				despawn()
 			elif _ram_left <= 0.0:
 				despawn()
-	var surface := Water.surface_at(global_position)
-	global_position.y = (surface if surface > -INF else Course.height_at(global_position)) + sin(age * 5.0) * 0.06
+	_float(5.0)
 	var heading := global_position - previous
 	heading.y = 0.0
 	if heading.length_squared() > 0.001:

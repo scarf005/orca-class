@@ -459,14 +459,13 @@ func _land() -> void:
 ## Sixty tons coming down: every ground enemy under and around the hull is squashed.
 func _stomp() -> void:
 	var feat := Feat.of("stomp")
-	for entity: Entity in World.current.enemies.duplicate():
-		var enemy := entity as Enemy
-		if enemy == null or enemy.dead or enemy.flying or enemy.hidden or enemy.boss:
-			continue
+	var under := World.current.enemies.filter(func(enemy: Enemy) -> bool:
 		var offset := enemy.global_position - global_position
-		if Vector2(offset.x, offset.z).length() < STOMP_RADIUS + enemy.radius and absf(offset.y) < STOMP_RADIUS:
-			_ram_cooldowns[enemy.get_instance_id()] = RAM_COOLDOWN
-			feat.strike(enemy, STOMP_DAMAGE, (Vector3(offset.x, 0.0, offset.z).normalized() + travel_direction()).normalized())
+		return not (enemy.dead or enemy.flying or enemy.hidden or enemy.boss) and Vector2(offset.x, offset.z).length() < STOMP_RADIUS + enemy.radius and absf(offset.y) < STOMP_RADIUS)
+	for enemy: Enemy in under:
+		var offset := enemy.global_position - global_position
+		_ram_cooldowns[enemy.get_instance_id()] = RAM_COOLDOWN
+		feat.strike(enemy, STOMP_DAMAGE, (Vector3(offset.x, 0.0, offset.z).normalized() + travel_direction()).normalized())
 	World.current.fx.shockwave(global_position, STOMP_RADIUS, Palette.CREAM, 0.35)
 
 

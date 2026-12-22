@@ -2,7 +2,7 @@ class_name ToppleTower
 extends Node3D
 ## The ruined tower that comes down across the canyon. It groans and sheds dust, leaning a little further, then
 ## topples toward the oncoming tank and lands on its rubble heap as a slab (Stage2's second launch ramp): its far
-## face is the slab's top, flush with the ramp's track.
+## face is the slab's top, flush with the ramp's track. Whoever was waiting for the tank there ends up under it.
 
 const GROAN := 1.8 ## Seconds of telegraph before it goes.
 const FALL := 1.2
@@ -60,8 +60,19 @@ func _land() -> void:
 	world.fx.debris(tip, 24, [Fx.Debris.CONCRETE, Fx.Debris.GLASS], 10.0, 0.7)
 	world.fx.shockwave(tip, 18.0, Palette.CREAM, 0.5)
 	world.shake(0.9, tip)
+	_flatten()
 	Sfx.play("blast", tip, 4.0, 0.6)
 	Sfx.play("rubble", tip, 4.0, 0.5)
+
+
+func _flatten() -> void:
+	var ramp: Dictionary = Stage2.RAMPS[Stage2.SLAB]
+	var feat := Feat.of("domino")
+	var under := World.current.enemies.filter(func(enemy: Enemy) -> bool:
+		var c := Course.to_course(enemy.global_position)
+		return not (enemy.dead or enemy.flying or enemy.boss) and absf(c.y - float(ramp.u)) < float(ramp.half) + enemy.radius and c.x > float(ramp.d) - 2.0 and c.x < Stage2.ramp_lip(Stage2.SLAB))
+	for enemy: Enemy in under:
+		feat.strike(enemy, Prop.GIANT_DAMAGE * Feat.HUGE, Vector3.DOWN)
 
 
 ## Turns the tower `angle` radians about its hinge, from upright toward the oncoming tank.

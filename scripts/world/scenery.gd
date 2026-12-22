@@ -83,6 +83,9 @@ const PROPS := {
 	"pylon": [2.0, 28.0, 60.0, false, false, 120, false, false],
 	"sluice": [3.4, 9.0, 40.0, false, false, 200, false, false],
 	"tanker": [2.6, 3.8, 30.0, false, false, 90, true, false],
+	"mine": [1.3, 2.8, 4.0, false, false, 20, true, false],
+	"mine_barge": [5.0, 5.0, 20.0, false, false, 400, true, false],
+	"doomed_tower": [6.5, 56.0, 60.0, false, false, 500, false, false],
 	"tunnel_roof": [12.0, 2.0, 200.0, false, false, 0, false, false],
 	"tunnel_wall": [1.0, 10.5, 200.0, false, false, 0, false, false],
 }
@@ -137,6 +140,10 @@ var _rng := RandomNumberGenerator.new()
 var _next := 0
 var _live: Array[Spec] = []
 var _wires_of := {} ## Pole spec -> the wire decor specs strung from it.
+const FUSE_STEP := 7.3 ## Metres between the charges on a string...
+const FUSE_TIME := 0.075 ## ...and seconds the fire takes from one to the next: about three times as fast as the tank.
+const STREET_CLUTTER := ["streetlamp", "traffic_light", "road_sign", "car", "truck", "bus_wreck", "barricade", "raft", "bus_shelter", "kiosk", "plane_tree"]
+const ARROW_CEILING := 40.0 ## Taller toys wear their arrow in front of the foot, where it is in view.
 const TOY_RANGE := 150.0 ## Farther toys leave the sight alone.
 const TOY_PAD := 0.8 ## How far beside a toy the sight still takes it.
 var toys: Array[Spec] = [] ## Scenery the tank is meant to hit: the sight rests on it like on an enemy.
@@ -345,7 +352,7 @@ func _city() -> void:
 			var ruined := stage.section_at(shop_d) == Stage2.Section.CANYON # The canyon's shops lie in its rubble.
 			if has_shop and not under_deck and not ruined and not stage.in_arena(shop_d, 35.0) and not _near_split(shop_d, 26.0):
 				add("city_shop", shop_d, side * kerb, -side * PI * 0.5, variant)
-			elif has_shop and ruined and not _near_split(shop_d, 26.0):
+			elif has_shop and ruined and variant % 2 == 0 and not _near_split(shop_d, 26.0):
 				add("city_rubble", shop_d, side * (kerb + 1.0), variant * 0.5, variant % 4).set_meta("y", stage.height(shop_d, side * (kerb + 1.0)))
 			shop_d += rng.randf_range(15.0, 24.0)
 	for d in range(180, 3150, 150):
@@ -360,6 +367,16 @@ func _city() -> void:
 	add("subway_entrance", Stage2.PLAZA_D - 65.0, 55.0, 0.0, 0).set_meta("y", stage.height(Stage2.PLAZA_D - 65.0, 55.0))
 	for d in range(2250, 3150, 180):
 		add("truck", float(d), 8.0, 0.0, 1)
+	# No street furniture under the concourse's roof, and nothing afloat or stalled where the mines lie.
+	specs = specs.filter(func(spec: Spec) -> bool:
+		if spec.kind not in STREET_CLUTTER:
+			return true
+		if spec.d > Stage2.CONCOURSE.x and spec.d < Stage2.CONCOURSE.w:
+			return false
+		return not Stage2.FUSES.any(func(line: Array) -> bool: return evenly(line, FUSE_STEP).any(func(at: Vector2) -> bool: return at.distance_to(Vector2(spec.d, spec.u)) < 6.0)))
+	for i in Stage2.FUSES.size():
+		add_fuse(Stage2.FUSES[i], Stage2.WATER_LEVEL, i == 2)
+	add_row("doomed_tower", Stage2.DOOMED)
 	_expressway_decor(stage)
 	_canyon_rubble(stage)
 	_concourse_decor()
@@ -372,7 +389,10 @@ func _expressway_decor(stage: Stage2) -> void:
 	for start in range(int(Stage2.ON_RAMP.x), int(Stage2.OFF_RAMP.y), 40):
 		var middle := float(start) + 20.0
 		add_decor(_parapet_mesh(stage, middle, 40.0), middle, 0.0, 0.0, 0.0).set_meta("range", 420.0)
-	add_decor(_snapped_end_mesh(), Stage2.GAP.x, 0.0, 0.0, stage.height(Stage2.GAP.x - 1.0, 0.0)).set_meta("range", 700.0)
+	for start in range(-40, int(Stage2.FLYOVER_END) - 20, 40):
+		add_decor(_parapet_mesh(stage, start + 20.0, 40.0), start + 20.0, 0.0, 0.0, 0.0).set_meta("range", 420.0)
+	for end: float in [Stage2.GAP.x, Stage2.FLYOVER_END]:
+		add_decor(_snapped_end_mesh(), end, 0.0, 0.0, stage.height(end - 1.0, 0.0)).set_meta("range", 700.0)
 
 
 ## The near deck's broken end in the frame of a decor at (GAP.x, 0) on the deck: chunks of slab tipped over the edge,
@@ -455,7 +475,7 @@ func _kicker_decor(stage: Stage2) -> void:
 	var d := float(ramp.d)
 	add_decor(_ramp_rails_mesh(d, 0.0, float(ramp.length)), d, 0.0, 0.0, 0.0).set_meta("range", 700.0)
 	var sign_d := d - 24.0
-	var sign := add_decor(_in_sign_mesh(sign_d), sign_d, 0.0, 0.0, stage.height(sign_d, 0.0) + 15.0)
+	var sign := add_decor(_in_sign_mesh(sign_d), sign_d, 0.0, 0.0, stage.height(sign_d, 0.0) + 21.0) # High enough that the camera never drives into it.
 	sign.set_meta("range", 700.0)
 	_blinking.append(sign)
 
@@ -1046,14 +1066,15 @@ func _toy_bales() -> void:
 			_point_at(bale, 5.6)
 
 
-## Hangs a blinking arrow over something the tank is meant to hit; it goes out once that is gone.
-func _point_at(toy: Spec, height: float) -> void:
+## Hangs a blinking arrow over something the tank is meant to hit, or `nearer` metres in front of it if it is too tall
+## for that; it goes out once that is gone.
+func _point_at(toy: Spec, height: float, nearer := 0.0) -> void:
 	var b := LowPoly.new()
 	b.glow = true
 	b.box(Transform3D(Basis(), Vector3(0.0, 1.9, 0.0)), Vector3(0.8, 1.8, 0.4), Palette.AMBER)
 	b.prism(Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0.0, 1.1, 0.0)), 1.3, 1.6, 4, Palette.HOT, 0.0)
 	var foot := float(toy.get_meta("y", Course.height(toy.d, toy.u)))
-	var arrow := add_decor(b.mesh(), toy.d, toy.u, 0.0, foot + height)
+	var arrow := add_decor(b.mesh(), toy.d - nearer, toy.u, 0.0, foot + height)
 	arrow.set_meta("range", 260.0)
 	arrow.set_meta("toy", toy)
 	_blinking.append(arrow)
@@ -1094,11 +1115,59 @@ func add_row(kind: String, points: Array[Vector2]) -> void:
 		spec.rests_on = i - 1
 		spec.set_meta("falls_along", line.normalized())
 		spec.set_meta("feat", feat)
-		if before != null:
+		if before != null and kind == "pylon":
 			_string_wires(before, spec, tall * 0.75)
 		before = spec
 		if i == 0:
-			_point_at(spec, tall + 1.0)
+			if tall < ARROW_CEILING:
+				_point_at(spec, tall + 1.0)
+			else:
+				_point_at(spec, 14.0, float(PROPS[kind][0]) + 3.0)
+
+
+## A string of moored charges along the polyline `line` (d, u) at height `y`: hit any one and the fire runs along it
+## both ways. A `barge` loaded with them can lie at its far end.
+func add_fuse(line: Array, y: float, barge := false) -> void:
+	var group := _groups.size()
+	_groups.append({})
+	var feat := Feat.of("chain")
+	var points := evenly(line, FUSE_STEP)
+	for i in points.size():
+		var last := i == points.size() - 1
+		var ahead := points[mini(i + 1, points.size() - 1)]
+		var back := points[mini(i, points.size() - 2)]
+		var toward := Course.to_world(ahead.x, ahead.y) - Course.to_world(back.x, back.y)
+		var spec := add("mine_barge" if last and barge else "mine", points[i].x, points[i].y, atan2(-toward.x, -toward.z) - Course.yaw_at(points[i].x), 1 if last else 0)
+		spec.group = group
+		spec.index = i
+		spec.rests_on = i - 1
+		spec.set_meta("y", y)
+		spec.set_meta("feat", feat)
+		spec.set_meta("fuse", FUSE_TIME)
+		toys.append(spec)
+		if i == 0 or (last and barge):
+			_point_at(spec, 3.6 if i == 0 else 7.0)
+
+
+## Points about `step` apart along the polyline `line`, the first on its start and the last on its end.
+static func evenly(line: Array, step: float) -> Array[Vector2]:
+	var whole := 0.0
+	for i in range(1, line.size()):
+		whole += line[i - 1].distance_to(line[i])
+	step = whole / maxf(roundf(whole / step), 1.0)
+	var points: Array[Vector2] = [line[0]]
+	var left := step
+	for i in range(1, line.size()):
+		var from: Vector2 = line[i - 1]
+		var to: Vector2 = line[i]
+		var length := from.distance_to(to)
+		var at := left
+		while at < length - 0.01:
+			points.append(from.lerp(to, at / length))
+			at += step
+		left = at - length
+	points.append(line[-1])
+	return points
 
 
 func _string_wires(from: Spec, to: Spec, height: float) -> void:
@@ -1444,7 +1513,7 @@ func _instantiate(spec: Spec) -> void:
 		prop.burnable = cfg[4]
 		prop.score = cfg[5]
 		prop.explosive = cfg[6]
-		prop.blast_size = {"barrel": 4.0, "gas_pump": 8.0, "tanker": 11.0}.get(spec.kind, 4.5)
+		prop.blast_size = {"barrel": 4.0, "gas_pump": 8.0, "tanker": 11.0, "mine": 6.5, "mine_barge": 24.0}.get(spec.kind, 4.5)
 		if cfg[7]:
 			prop.rubble_mesh = PropKit.mesh("rubble", spec.variant)
 		prop.falls = spec.kind in FALLING
@@ -1456,7 +1525,9 @@ func _instantiate(spec: Spec) -> void:
 		prop.rolls = Roller.KINDS.has(spec.kind)
 		if spec.has_meta("falls_along"):
 			prop.fall_dir = spec.get_meta("falls_along")
+		if spec.has_meta("feat"):
 			prop.feat = spec.get_meta("feat")
+			prop.fuse = spec.get_meta("fuse", 0.0)
 		# Position before entering the tree: props register into spatial buckets on entry.
 		prop.position = position
 		prop.rotation = Vector3(spec.tilt.x, yaw, spec.tilt.z)
@@ -1509,8 +1580,12 @@ func _link(spec: Spec, prop: Prop) -> void:
 			continue
 		if other.index == spec.rests_on:
 			(other.node as Prop).supports.append(prop)
+			if prop.fuse > 0.0: # A string of charges burns both ways.
+				prop.supports.append(other.node as Prop)
 		elif other.rests_on == spec.index:
 			prop.supports.append(other.node as Prop)
+			if prop.fuse > 0.0:
+				(other.node as Prop).supports.append(prop)
 
 
 ## What each kind of prop breaks into, as Fx.Debris materials.
@@ -1544,7 +1619,9 @@ func _debris(kind: String) -> Array:
 			return [Fx.Debris.STRAW, Fx.Debris.VINYL]
 		"pylon":
 			return [Fx.Debris.METAL, Fx.Debris.PAINT]
-		"cultivator", "barrel", "gas_pump", "tanker":
+		"doomed_tower":
+			return [Fx.Debris.CONCRETE, Fx.Debris.GLASS, Fx.Debris.METAL]
+		"cultivator", "barrel", "gas_pump", "tanker", "mine", "mine_barge":
 			return [Fx.Debris.METAL, Fx.Debris.PAINT]
 		"bale", "reeds":
 			return [Fx.Debris.STRAW]

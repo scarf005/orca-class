@@ -1,36 +1,12 @@
-extends TestCase
+extends StuntCase
 ## The stunts the scenery offers: rolling bales, falling rows, floods and landings kill what stands in their way, count
 ## as the player's and are called out; and the sight takes to whatever sets them off.
-
-var _by := {} ## Weapon -> kills.
-var _calls: Array[String] = []
-
-
-## Stage 1 with its own events from `d` on.
-func _run_from(d: float) -> World:
-	StageEvents.playtest = {"stage": 1, "hard": false, "events": Stage1.new().events(false), "d": d}
-	var world := stage()
-	StageEvents.playtest = {}
-	world.player.invulnerable = true
-	_by.clear()
-	_calls.clear()
-	world.killed.connect(func(_enemy: Entity, hit: Hit) -> void: _by[hit.weapon] = _by.get(hit.weapon, 0) + 1)
-	world.called_out.connect(func(key: String) -> void: _calls.append(key))
-	return world
-
 
 func _toy(world: World, d: float) -> Prop:
 	for spec in world.director.scenery.toys:
 		if is_equal_approx(spec.d, d):
 			return spec.node as Prop
 	return null
-
-
-func _shell(world: World, prop: Prop) -> void:
-	var hit := Hit.make(Hit.Kind.SHELL, 200.0, prop.hit_center(), Course.forward(world.rail.d))
-	hit.source = world.player
-	hit.weapon = "cannon"
-	prop.take_hit(hit)
 
 
 func test_the_bale_on_the_pass_bowls_over_the_pack_below() -> void:

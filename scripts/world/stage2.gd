@@ -7,7 +7,7 @@ enum Section { BOULEVARD, VIADUCT, PLAZA, CANYON, BAY }
 const SECTION_STARTS := [0.0, 700.0, 1650.0, 2150.0, 3200.0]
 const LENGTH := 4000.0
 const DECK_TOP := 6.25 ## Side viaducts and rooftops hunters stand on, this high above the drowned road.
-const HORIZON_SHIFT := 20.0 ## Squads from ahead spawn this much farther out and walk in instead of popping up mid-street.
+const SIGHT := 165.0 ## Packs are in place this far ahead of the tank, out in the haze.
 const WATER_LEVEL := 0.3
 const HULL_MARGIN := 3.0
 const PLAZA_D := 1900.0
@@ -26,6 +26,26 @@ const KERB_HEIGHT := 0.7 ## Pavement shelf above the drowned road on the bouleva
 const KERB_RAMP := 3.0 ## Metres of road it takes to climb onto the shelf (about 0.22 rise/run).
 const BAY_KERB := 1.8 ## The quay shelf along the bay approach is this many times higher: the surge passes over it.
 
+## The stage opens on a flyover that has lost its end: the tank leaps off it into the drowned boulevard.
+const FLYOVER_H := 9.0
+const FLYOVER_END := 150.0
+const LANDING := 192.0 ## Where a tank at cruise comes down.
+## Strings of mines [from first to last (d, u)], hit anywhere they burn both ways (see Scenery.add_fuse): along the left
+## lane, across the road, to the barge at BARGE, and two through the dark of the concourse.
+const FUSES: Array[Array] = [
+	[Vector2(234, -8), Vector2(262, -17), Vector2(300, -20), Vector2(330, -16), Vector2(352, -8)],
+	[Vector2(398, 16), Vector2(436, 7), Vector2(462, -5), Vector2(486, -15), Vector2(500, -19)],
+	[Vector2(584, 15), Vector2(612, 11), Vector2(640, 1), Vector2(658, -8), BARGE],
+	[Vector2(2738, 4), Vector2(2762, -9), Vector2(2792, 8), Vector2(2808, 0)],
+	[Vector2(2836, 9), Vector2(2858, -9), Vector2(2884, 8), Vector2(2908, -4), Vector2(2922, -4)],
+]
+const BARGE := Vector2(674.0, -12.0)
+const LAIRS: Array[Vector2] = [Vector2(2763, -10), Vector2(2793, 9), Vector2(2858, -10), Vector2(2884, 9), Vector2(2912, -4)] ## Where boats lie in the concourse, at the strings' bends.
+## Gutted tower blocks past the concourse, by turns to either side: each falls across the street toward the next.
+const DOOMED: Array[Vector2] = [Vector2(2985, -31), Vector2(3026, 31), Vector2(3067, -31), Vector2(3108, 31), Vector2(3149, -31)]
+## The metro's track, on its own viaduct right of the expressway and broken off over the same gap (see Train).
+const METRO := {"u": 26.0, "from": 785.0, "to": 1254.0, "y": 12.6}
+
 ## The tank's elevated expressway: an on-ramp, a deck high over the low roofs, a span that has collapsed into a
 ## flooded gap, the far span's broken end hanging down into it, and the far deck's off-ramp. Heights are over the street.
 const DECK_H := 16.0
@@ -43,10 +63,12 @@ const PIT_FLOOR := -1.25 ## The flooded gap under the broken span.
 const RAMPS: Array[Dictionary] = [
 	{"d": 1190.0, "u": 0.0, "length": 60.0, "half": 12.5, "flank": 3.0, "height": 4.5, "power": 4.0, "tail": 6.0},
 	{"d": 2428.0, "u": -10.0, "length": 49.0, "half": 7.0, "flank": 3.0, "height": 9.0, "power": 1.0, "tail": 10.0},
+	{"d": 108.0, "u": 0.0, "length": 42.0, "half": 12.5, "flank": 3.0, "height": 3.2, "power": 2.0, "tail": 1.0},
 ]
 const SURGE_D := 3330.0 ## Middle of the stretch the tidal surge washes over.
 const KICKER := 0
 const SLAB := 1
+const FLYOVER := 2
 const SLAB_SIZE := Vector3(14.0, 52.0, 6.0) ## The tower that falls across the canyon: width, height, thickness.
 const SLAB_VARIANT := 3 ## A glass curtain wall.
 const TOPPLE_D := 2300.0 ## Where the tower starts to fall.
@@ -64,7 +86,6 @@ const RELIEF: Array[Dictionary] = [
 	{"d": 150.0, "u": -15.0, "rx": 9.0, "rz": 14.0, "h": 1.2},
 	{"d": 230.0, "u": 18.0, "rx": 9.0, "rz": 12.0, "h": 1.0},
 	{"d": 430.0, "u": 16.0, "rx": 8.0, "rz": 12.0, "h": 1.1},
-	{"d": 520.0, "u": -16.0, "rx": 8.0, "rz": 11.0, "h": 1.4},
 	{"d": 1630.0, "u": -17.0, "rx": 10.0, "rz": 14.0, "h": 1.4},
 	{"d": 1590.0, "u": 15.0, "rx": 9.0, "rz": 12.0, "h": 1.1},
 	{"d": 2200.0, "u": 11.0, "rx": 9.0, "rz": 14.0, "h": 1.6},
@@ -97,11 +118,11 @@ const FRONTAGE := [
 ## different heights, lean a tower tipped on its footing, and open a flooded lot of rubble that shows the skyline.
 ## It never walls both sides at once, and its inner corners stay open so the bends read.
 const CANYON_LOTS := {
-	-1.0: [[2150.0, 2230.0, "ruin"], [2230.0, 2290.0, "open"], [2290.0, 2440.0, "wall"], [2440.0, 2490.0, "stump"], [2490.0, 2640.0, "open"], [2640.0, 2700.0, "lean"], [2950.0, 3020.0, "stump"], [3020.0, 3120.0, "open"], [3120.0, 3200.0, "ruin"]],
-	1.0: [[2150.0, 2230.0, "stump"], [2230.0, 2430.0, "open"], [2430.0, 2500.0, "ruin"], [2500.0, 2640.0, "wall"], [2640.0, 2700.0, "stump"], [2950.0, 3050.0, "lean"], [3050.0, 3200.0, "open"]],
+	-1.0: [[2150.0, 2230.0, "ruin"], [2230.0, 2290.0, "open"], [2290.0, 2440.0, "wall"], [2440.0, 2490.0, "stump"], [2490.0, 2640.0, "open"], [2640.0, 2700.0, "lean"], [2950.0, 3200.0, "open"]],
+	1.0: [[2150.0, 2230.0, "stump"], [2230.0, 2430.0, "open"], [2430.0, 2500.0, "ruin"], [2500.0, 2640.0, "wall"], [2640.0, 2700.0, "stump"], [2950.0, 3200.0, "open"]],
 }
 ## Towers that came down across the canyon's open lots and lie half drowned: [d, u, yaw].
-const FALLEN := [[2330.0, 46.0, 0.5], [2560.0, -44.0, -0.45], [3070.0, -46.0, 0.35]]
+const FALLEN := [[2330.0, 46.0, 0.5], [2560.0, -44.0, -0.45]]
 ## Bends (from, to, inner side) the backdrop skips on the inside, where it would fold over the road.
 const BENDS := [[2230.0, 2420.0, 1.0], [2440.0, 2630.0, -1.0]]
 
@@ -137,6 +158,7 @@ func _init() -> void:
 	_generate_walls()
 	_generate_splitters()
 	_generate_expressway()
+	_generate_metro()
 	_generate_concourse()
 	# Hand-placed landmarks break up the procedural frontage without narrowing the street.
 	# Boulevard bus terminal facade gives the opening hunter a readable peek from cover.
@@ -305,6 +327,17 @@ func _generate_expressway() -> void:
 			_structure("city_pier", float(d) + offset, side * 40.0, Vector3(3.0, 10.5, 3.0), WATER_LEVEL - 4.5, int(d / 90) % 4)
 
 
+## The metro's viaduct: slab spans on single piers, level with the expressway's deck.
+func _generate_metro() -> void:
+	var span := 40.0
+	var d := float(METRO.from) + span * 0.5
+	while d < float(METRO.to):
+		var length := minf(span, float(METRO.to) - d + span * 0.5)
+		_structure("city_deck", d - (span - length) * 0.5, METRO.u, Vector3(5.0, 1.4, length), float(METRO.y) - 1.8, 3)
+		_structure("city_pier", d, METRO.u, Vector3(2.4, float(METRO.y) + 2.4, 2.4), WATER_LEVEL - 4.5, 2)
+		d += span
+
+
 ## The flooded concourse: concrete walls and a collapsed block over the street, and a colonnade along each wall.
 func _generate_concourse() -> void:
 	var length := CONCOURSE.z - CONCOURSE.y + 20.0
@@ -320,19 +353,6 @@ func _generate_concourse() -> void:
 		d += 24.0
 
 
-## Pushes a wave and its squad from ahead out to the haze; pursuers from behind and units breaking cover close by
-## keep their slot. A unit on the expressway deck stays short of the last span on its side, before the deck changes
-## sides at d=1120.
-func _to_horizon(event: Dictionary, d: float) -> void:
-	event.ahead = event.get("ahead", 90.0) # 90 m is the director's default slot, which would pop the unit up mid-street.
-	var shift := 0.0 if beside_tank(event) else HORIZON_SHIFT
-	if is_equal_approx(float(event.get("height", 0.0)), DECK_TOP):
-		shift = clampf(1060.0 - d - float(event.ahead), 0.0, shift)
-	event.ahead += shift
-	for member: Dictionary in event.get("squad", []):
-		_to_horizon(member, d)
-
-
 ## Half width of the street itself: the canyon narrows it, and the bay approach widens it back.
 func street_half(d: float) -> float:
 	return lerpf(lerpf(STREET_HALF, CANYON_HALF, smoothstep(2120.0, 2170.0, d)), STREET_HALF, smoothstep(3160.0, 3220.0, d))
@@ -343,7 +363,7 @@ func street_half(d: float) -> float:
 func deck_level(d: float) -> float:
 	var near := DECK_H * smoothstep(ON_RAMP.x, ON_RAMP.y, d) * (1.0 - smoothstep(GAP.x, GAP.x + 2.0, d))
 	var far := FAR_DECK_H * clampf((d - HANG_FOOT) / (GAP.y - HANG_FOOT), 0.0, 1.0) * (1.0 - smoothstep(OFF_RAMP.x, OFF_RAMP.y, d))
-	return near + far
+	return near + far + FLYOVER_H * (1.0 - smoothstep(FLYOVER_END, FLYOVER_END + 2.0, d))
 
 
 ## The tank keeps to the deck's width once it is up on the elevated road, and has the whole street below it. The limit
@@ -590,69 +610,76 @@ func events(hard: bool) -> Array[Dictionary]:
 	var e: Array[Dictionary] = []
 	var wave := func(d: float, kind: String, extra: Dictionary) -> void:
 		var event := {"d": d, "type": "wave", "kind": kind, "hard_scale": 1.0}
-		event.merge(extra)
+		event.merge(extra, true)
 		e.append(event)
+	# A pack lying at `site`, asleep until the tank comes within `wake` metres; it is in place from far off.
+	var pack := func(site: float, kind: String, count: int, extra: Dictionary) -> void:
+		var event := {"count": count, "site": site, "formation": "pins", "spacing": 4.2, "u": 0.0, "wake": 40.0, "hard_scale": 1.4}
+		event.merge(extra, true)
+		wave.call(maxf(site - SIGHT, 1.0), kind, event)
 
-	# Few hunters, each deadly, in beats: every stretch opens light, builds to a peak where hunters overlap, and
-	# releases before the next. Boats run up behind the tank through the flood and mines surface close by.
-	# Boulevard: a lone boat, then the torpedo gunboat alone, then Abel, a mortar barge and a second gunboat at once.
-	wave.call(30.0, "drone_boat", {"ahead": 120.0}) # Contact within seconds: a lone boat crosses the horizon before the first hunter.
-	wave.call(240.0, "torpedo_boat", {"u": -17.0, "ahead": 70.0, "drop": "coax", "squad": [
-		{"kind": "sea_mine", "u": 6.0, "ahead": 50.0}]})
-	wave.call(345.0, "drone_boat", {"count": 3, "formation": "behind", "spacing": 8.0}) # Past the split tower.
-	wave.call(400.0, "drone_boat", {"count": 3, "formation": "v", "u": 12.0, "spacing": 6.0, "ahead": 70.0})
-	wave.call(440.0, "abel", {"u": 20.0, "ahead": 70.0, "peak": true, "squad": [
-		{"kind": "drone_boat", "u": -6.0, "ahead": 55.0}]})
-	wave.call(480.0, "mortar", {"u": -22.0, "ahead": 80.0, "props": {"naval": true}})
-	wave.call(520.0, "torpedo_boat", {"u": 14.0, "ahead": 75.0, "squad": [
-		{"kind": "sea_mine", "u": -4.0, "ahead": 35.0, "close": true}]})
+	# The boulevard. The broken flyover drops the tank onto a flotilla asleep in the street. Then the mines: the first
+	# string lies along the left lane with a boat pack at each bend, the second crosses the road between two packs and
+	# a gunboat, and the third runs to a barge heaped with them, with Abel and everything else gathered round it.
+	wave.call(1.0, "uav", {"count": 3, "formation": "v", "height": 7.0, "spacing": 8.0, "ahead": 120.0})
+	pack.call(LANDING - 5.0, "drone_boat", 10, {"wake": 16.0, "spacing": 3.4})
+	pack.call(263.0, "drone_boat", 5, {"u": -17.0, "formation": "ring", "spacing": 4.6})
+	pack.call(330.0, "drone_boat", 6, {"u": -16.0, "formation": "ring", "spacing": 4.8})
+	wave.call(240.0, "torpedo_boat", {"u": -17.0, "site": 332.0, "drop": "coax"})
+	wave.call(300.0, "torpedo_boat", {"u": 17.0, "site": 404.0})
+	pack.call(436.0, "drone_boat", 6, {"u": 7.0, "formation": "ring", "spacing": 5.0, "wake": 30.0})
+	pack.call(486.0, "drone_boat", 6, {"u": -15.0, "formation": "ring", "spacing": 5.0, "wake": 30.0})
+	wave.call(430.0, "drone_boat", {"count": 3, "formation": "behind", "spacing": 8.0})
+	wave.call(470.0, "torpedo_boat", {"u": 16.0, "site": 560.0})
+	pack.call(BARGE.x - 6.0, "drone_boat", 10, {"u": BARGE.y, "formation": "ring", "spacing": 10.0, "wake": 34.0})
+	wave.call(BARGE.x + 4.0 - SIGHT, "abel", {"u": BARGE.y + 14.0, "site": BARGE.x + 4.0, "wake": 90.0, "peak": true})
+	pack.call(BARGE.x - 24.0, "drone_boat", 6, {"u": 4.0, "wake": 34.0})
 
-	# The viaduct is a ground war: rooftop batteries and a hunter on the side viaduct shoot at the tank on its deck,
-	# UAVs pass over it, and the first Hind rises beside it with Abel just before the leap. Adam waits at the foot
-	# of the off-ramp and boats chase the tank back down into the flood.
-	wave.call(700.0, "rooftop_battery", {"u": -40.0, "ahead": 180.0, "height": DECK_TOP}) # On the side deck past the 886-899 m gap between its spans.
-	wave.call(800.0, "uav", {"count": 2, "formation": "v", "spacing": 7.0, "ahead": 70.0})
-	wave.call(890.0, "kain", {"u": -38.5, "ahead": 65.0, "height": DECK_TOP})
-	wave.call(960.0, "uav", {"count": 2, "spacing": 9.0, "ahead": 80.0})
-	wave.call(1000.0, "rooftop_battery", {"u": -40.0, "ahead": 45.0, "height": DECK_TOP})
-	wave.call(1040.0, "hind", {"u": 8.0, "height": 5.0, "ahead": 70.0, "peak": true})
+	# The viaduct. Roadblocks on the deck to drive through, flyers over it, and the metro on the track beside it: it
+	# comes up from behind with its guns out and goes off the end of the line just before the tank jumps. A pack sleeps
+	# on the hanging span where the jump comes down, the Hind meets the climb and Adam stands at the bottom.
+	pack.call(868.0, "ugv", 3, {"spacing": 5.0, "wake": 60.0})
+	e.append({"d": 800.0, "type": "train", "cars": ["engine", "guns", "battery", "cabin", "guns", "battery"]})
+	wave.call(890.0, "uav", {"count": 3, "formation": "v", "spacing": 8.0, "ahead": 90.0, "height": 8.0})
+	pack.call(1010.0, "ugv", 3, {"spacing": 5.0, "wake": 46.0, "drop": "micro"})
+	wave.call(1040.0, "uav", {"count": 4, "spacing": 8.0, "ahead": 100.0, "height": 6.0})
 	e.append({"d": 1070.0, "type": "pickup", "id": "atgm"})
-	wave.call(1090.0, "abel", {"u": -26.0, "ahead": 70.0, "drop": "micro"})
-	wave.call(1430.0, "adam", {"u": 17.0, "ahead": 60.0})
-	wave.call(1600.0, "drone_boat", {"count": 3, "formation": "behind", "spacing": 8.0}) # The flood starts at 1550 m.
+	pack.call(1304.0, "ugv", 6, {"spacing": 4.4, "wake": 24.0})
+	wave.call(1290.0, "hind", {"u": 8.0, "height": 6.0, "ahead": 100.0, "peak": true})
+	wave.call(1420.0, "adam", {"u": 10.0, "ahead": 80.0})
 	e.append({"d": 1490.0, "type": "pickup", "id": "micro", "u": -4.0})
+	pack.call(1600.0, "drone_boat", 6, {"u": -8.0})
+	wave.call(1580.0, "drone_boat", {"count": 3, "formation": "behind", "spacing": 8.0})
 
 	e.append({"d": 1660.0, "type": "checkpoint", "name": "midboss"})
 	e.append({"d": 1750.0, "type": "pickup", "id": "micro", "ahead": 15.0}) # Overlapping salvos are what exhaust the hovercraft's laser.
 	e.append({"d": PLAZA_D - 110.0, "type": "midboss", "kind": "hovercraft", "ahead": 60.0, "peak": true, "hold": PLAZA_D - 56.0, "music": "res://assets/music/stage2_hovercraft.ogg"})
-	wave.call(2060.0, "mortar", {"u": 19.0, "ahead": 45.0, "props": {"naval": true}, "squad": [
-		{"kind": "drone_boat", "u": 10.0, "ahead": 60.0}]})
 
-	# The canyon is the heaviest beat: a gunboat opens it, boats chase the tank round the first bend as the tower
-	# comes down, mines surface by the fallen slab, and past the second bend Adam, Kain and the second Hind fight
-	# together. Mines bob up in the dark concourse and a mortar barge waits at its mouth.
-	wave.call(2180.0, "torpedo_boat", {"u": -8.0, "ahead": 70.0, "squad": [
-		{"kind": "sea_mine", "u": 8.0, "ahead": 60.0}]})
-	wave.call(2260.0, "drone_boat", {"count": 3, "formation": "v", "spacing": 6.0, "ahead": 70.0})
-	wave.call(2340.0, "drone_boat", {"count": 3, "formation": "behind", "spacing": 8.0})
-	wave.call(2380.0, "sea_mine", {"count": 2, "u": 8.0, "spacing": 8.0, "ahead": 35.0, "close": true})
-	wave.call(2470.0, "adam", {"u": -15.0, "ahead": 60.0, "peak": true, "squad": [
-		{"kind": "drone_boat", "u": 6.0, "ahead": 70.0}]})
-	wave.call(2520.0, "kain", {"u": 14.5, "ahead": 75.0, "squad": [
-		{"kind": "sea_mine", "u": -6.0, "ahead": 70.0}]})
-	wave.call(2550.0, "hind", {"u": -6.0, "height": 5.0, "ahead": 70.0})
-	wave.call(2600.0, "drone_boat", {"count": 3, "formation": "behind", "spacing": 8.0})
-	wave.call(2760.0, "sea_mine", {"count": 2, "u": -6.0, "spacing": 10.0, "ahead": 35.0, "close": true})
-	wave.call(2860.0, "drone_boat", {"count": 3, "spacing": 6.0, "ahead": 60.0})
-	wave.call(2990.0, "mortar", {"u": -10.0, "ahead": 80.0, "props": {"naval": true}, "squad": [
-		{"kind": "drone_boat", "count": 2, "spacing": 5.0, "ahead": 60.0}]})
-	e.append({"d": 3100.0, "type": "hold", "at": 3115.0, "timeout": 25.0, "reward": "repair"})
+	# The canyon. A tower comes down on the pack waiting under it and makes a ramp of itself, with another pack where the
+	# leap ends. In the drowned concourse a string of mines winds through the dark between boats moored to the columns.
+	# Outside, five gutted blocks stand to either side of the street: push the first and they fall across it by turns.
+	pack.call(2130.0, "drone_boat", 6, {"spacing": 4.6})
+	wave.call(2140.0, "torpedo_boat", {"u": -8.0, "ahead": 90.0})
+	pack.call(2262.0, "drone_boat", 5, {"u": 9.0, "wake": 46.0})
+	pack.call(2446.0, "ugv", 6, {"u": -10.0, "spacing": 4.4, "wake": 30.0})
+	wave.call(2350.0, "kain", {"u": 12.0, "ahead": 90.0, "peak": true})
+	pack.call(2514.0, "ugv", 6, {"u": -10.0, "spacing": 4.4, "wake": 22.0})
+	wave.call(2545.0, "drone_boat", {"count": 3, "formation": "behind", "spacing": 8.0})
+	wave.call(2540.0, "hind", {"u": -6.0, "height": 5.0, "ahead": 100.0})
+	pack.call(2650.0, "drone_boat", 6, {"u": 8.0})
+	for lair: Vector2 in LAIRS:
+		pack.call(lair.x, "drone_boat", 6, {"u": lair.y, "formation": "ring", "spacing": 4.8, "wake": 26.0})
+	for i in DOOMED.size() - 1:
+		var crossing := (DOOMED[i] + DOOMED[i + 1]) * 0.5
+		pack.call(crossing.x, "ugv" if i % 2 else "drone_boat", 6, {"u": crossing.y, "spacing": 4.6, "wake": 34.0})
+	wave.call(2960.0, "mortar", {"u": 6.0, "site": DOOMED[3].x + 6.0, "props": {"naval": true}})
+	wave.call(3020.0, "abel", {"u": 4.0, "site": DOOMED[4].x + 20.0, "wake": 90.0, "peak": true})
 	# The tower across the canyon comes down as the tank rounds the first bend, and has landed before a cruising tank
-	# reaches the slab; the surge crosses the bay approach.
+	# reaches the slab; the surge crosses the bay approach with boats on its crest.
 	e.append({"d": TOPPLE_D, "type": "topple"})
-	e.append({"d": SURGE_D - 95.0, "type": "surge", "d_center": SURGE_D})
+	e.append({"d": SURGE_D - 95.0, "type": "surge", "d_center": SURGE_D, "surfers": 12 if hard else 8})
 
-	wave.call(3240.0, "torpedo_boat", {"u": 8.0, "ahead": 85.0, "peak": true})
+	wave.call(3240.0, "torpedo_boat", {"u": 8.0, "ahead": 105.0, "peak": true})
 	e.append({"d": 3260.0, "type": "pickup", "id": "era", "u": -4.0})
 	e.append({"d": 3330.0, "type": "pickup", "id": "atgm", "u": 4.0})
 	e.append({"d": 3390.0, "type": "checkpoint", "name": "boss"})
@@ -669,19 +696,11 @@ func events(hard: bool) -> Array[Dictionary]:
 			e.append({"d": split.d - 70.0, "ahead": 70.0, "type": "pickup", "u": lanes[side], "id": counters[index % counters.size()] if (side == 0) == rich_left else ("repair" if index % 3 == 0 else "era")})
 
 	if hard:
-		var pressure := {440.0: {"drone_boat": 1}, 2180.0: {"sea_mine": 1}}
-		# Remixed firing lanes and earlier escorts compress the build, not the releases or elite health.
+		# A gunboat or mech brings a mine drifting in on its other side, and the metro has two more guns on it.
 		for event in e:
-			if event.type != "wave" or not event.has("squad"):
-				continue
-			for member: Dictionary in event.squad:
-				member.count = int(member.get("count", 1)) * 2 + int(pressure.get(event.d, {}).get(member.kind, 0))
-				member.u = -float(member.get("u", 0.0))
-				if not beside_tank(member):
-					member.ahead = 50.0 if member.kind == "drone_boat" else 65.0
-		wave.call(720.0, "rooftop_battery", {"u": -40.0, "ahead": 180.0, "height": DECK_TOP})
-	for event in e:
-		if event.type == "wave":
-			_to_horizon(event, event.d)
+			if event.type == "wave" and event.kind in ["torpedo_boat", "abel"] and event.d < SECTION_STARTS[Section.BAY]:
+				event.squad = [{"kind": "sea_mine", "count": 2, "u": -0.6 * float(event.get("u", 0.0)), "ahead": 44.0, "spacing": 6.0}]
+			elif event.type == "train":
+				event.cars.append_array(["guns", "battery"])
 	e.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.d < b.d)
 	return e

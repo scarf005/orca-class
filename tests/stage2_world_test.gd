@@ -17,7 +17,8 @@ func test_stage_driven_street_limits_and_clear_corridor() -> void:
 	check_near(Tank.lateral_limit(300.0), 30.0, 0.01, "boulevard street is 60 m wide")
 	check_near(Tank.lateral_limit(900.0), Stage2.DECK_HALF, 0.01, "the tank keeps to the elevated deck's width")
 	check_near(Tank.lateral_limit(2300.0), 22.0, 0.01, "canyon street narrows to 44 m")
-	for d in [100.0, 1600.0, 1700.0, 2200.0, 3300.0]:
+	check_near(Tank.lateral_limit(80.0), Stage2.DECK_HALF, 0.01, "and to the flyover's before that")
+	for d in [200.0, 1600.0, 1700.0, 2200.0, 3300.0]:
 		check_near(Tank.lateral_limit(d), 22.0 if Course.section_at(d) == Stage2.Section.CANYON else 30.0, 0.01, "stage limit follows every non-arena section")
 	for box in Course.structure_boxes:
 		if box.kind in ["city_deck", "city_pier"] or Course.stage.in_arena(box.d) or _slab_tower(box):
@@ -178,7 +179,7 @@ func test_section_boundaries_and_bending_rail() -> void:
 
 func test_shallow_lanes_and_deep_offroad_pools() -> void:
 	Course.use(2)
-	for d in [100.0, 1600.0, 2400.0, 3300.0]:
+	for d in [200.0, 1600.0, 2400.0, 3300.0]:
 		var lane := Course.ground_at(d, 0.0)
 		var pool := Course.ground_at(d, 40.0)
 		check(Water.surface_at(lane) - lane.y > 0.0 and Water.surface_at(lane) - lane.y < Water.DEEP, "the asphalt is shallow enough to drive")
@@ -258,11 +259,11 @@ func test_swept_drive_shoves_sideways_instead_of_tunneling() -> void:
 	Course.use(2)
 	var scenery := Scenery.new()
 	add_child(scenery)
-	var from := Course.ground_at(35, -25)
-	var to := Course.ground_at(85, -25)
+	var from := Course.ground_at(195, -25)
+	var to := Course.ground_at(245, -25)
 	var corrected := scenery.drive_position(from, to, Tank.HULL_RADIUS)
-	check_near(Course.to_course(corrected).x, 85.0, 0.05, "a fast drive keeps forward progress")
-	check(absf(Course.to_course(corrected).y) <= Tank.lateral_limit(85.0), "the swept drive remains inside the street")
+	check_near(Course.to_course(corrected).x, 245.0, 0.05, "a fast drive keeps forward progress")
+	check(absf(Course.to_course(corrected).y) <= Tank.lateral_limit(245.0), "the swept drive remains inside the street")
 	var tower: Dictionary = Course.structure_boxes.filter(func(box: Dictionary) -> bool: return box.kind == "city_building")[0]
 	var trapped: Vector3 = tower.pose.origin
 	var out := scenery.drive_position(trapped, trapped, Tank.HULL_RADIUS)
@@ -298,7 +299,7 @@ func test_whole_rail_sweep_at_offsets_and_speeds() -> void:
 func test_live_tank_is_shoved_after_driving() -> void:
 	var world := stage("", false, 2)
 	var tank := world.player
-	world.rail.d = 60.0
+	world.rail.d = 220.0
 	tank.course_u = -25.0
 	tank._place(world.rail.d)
 	world.director.scenery._process(1.0 / 60.0)

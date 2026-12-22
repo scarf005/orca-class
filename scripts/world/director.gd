@@ -288,9 +288,12 @@ func _fire(event: Dictionary) -> void:
 			Sfx.play_music(event.path)
 		"topple":
 			world.add_child(ToppleTower.new())
+		"train":
+			Train.send(event.cars)
 		"surge":
 			var surge := TidalSurge.new()
 			surge.d = event.d_center
+			surge.surfers = event.get("surfers", 0)
 			world.add_child(surge)
 
 
@@ -347,7 +350,7 @@ func spawn_wave(event: Dictionary) -> Array[Enemy]:
 		if slot.z < 0.0:
 			enemy.despawn_behind = maxf(enemy.despawn_behind, -slot.z + 60.0)
 		world.add_enemy(enemy)
-		if Course.stage.city and slot.z > 0.0 and (enemy is Hind or (enemy is BipedMech and not enemy is Adam)):
+		if Course.stage.city and slot.z > 0.0 and not event.has("site") and (enemy is Hind or (enemy is BipedMech and not enemy is Adam)):
 			enemy.walk_in()
 		if enemy is BipedMech or enemy is Hind:
 			var toward := world.player.hit_center() - enemy.hit_center()

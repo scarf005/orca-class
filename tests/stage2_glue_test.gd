@@ -20,24 +20,15 @@ func test_checkpoint_sorties_start_before_the_fight_with_city_loadout() -> void:
 		check(not world.player.model.rws.visible, "checkpoint first rendered frame has no RWS")
 
 
-func test_director_deck_events_use_the_live_parallel_expressway() -> void:
-	for hard in [false, true]:
-		var world := stage("", false, 2)
-		world.director._hard = hard
-		world.rail.d = 890.0
-		var specs := Stage2.new().events(hard)
-		var kain_event: Dictionary = specs.filter(func(event: Dictionary) -> bool: return event.type == "wave" and event.kind == "kain" and event.d == 890.0)[0]
-		world.rail.d = kain_event.d
-		var kain := world.director.spawn_wave(kain_event)[0]
-		var kc := Course.to_course(kain.global_position)
-		check_near(kc.y, -38.5, 0.1, "director Kain stands at the street-facing parapet")
-		check_near(kain.global_position.y, Stage2.WATER_LEVEL + 6.0, 0.2, "Kain feet are on the low deck")
-		var battery_event: Dictionary = specs.filter(func(event: Dictionary) -> bool: return event.type == "wave" and event.kind == "rooftop_battery" and event.d == (720.0 if hard else 700.0))[0]
-		world.rail.d = battery_event.d
-		var battery := world.director.spawn_wave(battery_event)[0]
-		var bc := Course.to_course(battery.global_position)
-		check_near(bc.y, -40.0, 0.1, "normal and hard rooftop batteries share the deck")
-		check_near(battery.global_position.y, Stage2.WATER_LEVEL + 6.0, 0.2, "rooftop battery build finds the deck surface")
+func test_director_stands_deck_units_on_the_live_parallel_expressway() -> void:
+	var world := stage("", false, 2)
+	world.rail.d = 890.0
+	var kain := world.director.spawn_wave({"kind": "kain", "u": -38.5, "ahead": 65.0, "height": Stage2.DECK_TOP})[0]
+	check_near(Course.to_course(kain.global_position).y, -38.5, 0.1, "a hunter stands at the street-facing parapet")
+	check_near(kain.global_position.y, Stage2.WATER_LEVEL + 6.0, 0.2, "with its feet on the low deck")
+	world.rail.d = 720.0
+	var battery := world.director.spawn_wave({"kind": "rooftop_battery", "u": -40.0, "ahead": 180.0, "height": Stage2.DECK_TOP})[0]
+	check_near(battery.global_position.y, Stage2.WATER_LEVEL + 6.0, 0.2, "and a rooftop battery finds the deck's surface")
 
 
 func test_city_mechs_move_on_the_deck_but_street_mechs_stay_underneath() -> void:

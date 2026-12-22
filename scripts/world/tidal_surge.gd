@@ -2,7 +2,8 @@ class_name TidalSurge
 extends Node3D
 ## A wave out of the bay. A white line of foam races in across the water from the bay side and, once it reaches the
 ## street, sweeps over the low ground in front of the tank: there it shoves the hull sideways and holds the rail back.
-## Raised rubble and kerb, a leap, and a drift (its dash is invulnerable) all let it pass.
+## Raised rubble and kerb, a leap, and a drift (its dash is invulnerable) all let it pass. Boats may come in on its
+## crest (`surfers`): where it breaks on the street it throws them clean over it.
 
 const SPEED := 34.0 ## Metres per second the front travels across the street.
 const START := -110.0 ## Where the front begins, out on the bay water (u).
@@ -12,10 +13,14 @@ const SAFE := 0.9 ## Ground higher than this stays dry.
 const PUSH := 12.0 ## Sideways speed (m/s) it sweeps the hull along.
 const UNDERTOW := 0.6 ## Share of the rail's speed it holds back.
 const CREST := 2.4
+const BREAK_AT := -16.0 ## Where it breaks (u) and the boats on it take off...
+const THROW := Vector2(26.0, 13.0) ## ...at this speed, across the street and up.
 
 var d := 0.0 ## Centre of the stretch it washes over (rail distance).
 var front := START ## Lateral position of its leading edge.
 var hitting := false
+var surfers := 0
+var _boats: Array[Enemy] = []
 var _struck := false
 
 
@@ -32,6 +37,14 @@ func _ready() -> void:
 	_place()
 	var world := World.current
 	world.director.incoming.emit(global_position)
+	for i in surfers:
+		var boat := DroneBoat.new()
+		boat.ride = self
+		boat.seat = Vector3(-1.5, CREST * 0.7, (i - (surfers - 1) * 0.5) * LENGTH * 0.8 / maxf(surfers - 1.0, 1.0))
+		boat.position = to_global(boat.seat)
+		world.add_enemy(boat)
+		boat.model.rotation.y = rotation.y - PI * 0.5
+		_boats.append(boat)
 	Sfx.play("roar", global_position, 3.0, 0.5)
 
 
@@ -51,8 +64,22 @@ func _process(delta: float) -> void:
 			world.shake(0.5)
 			Sfx.play("impact", tank.global_position, 2.0, 0.6)
 		world.fx.splash(tank.global_position, 2.0, Stage2.WATER_LEVEL, false)
+	if front > BREAK_AT and not _boats.is_empty():
+		_throw_boats()
 	if front - BODY > Course.stage.lateral_limit(d) + 12.0:
 		queue_free()
+
+
+## The wave trips over the street's edge and the boats fly on without it. Whatever is not shot out of the air breaks up
+## on the far side.
+func _throw_boats() -> void:
+	var across := Course.right(d)
+	for boat: Variant in _boats:
+		if is_instance_valid(boat) and not boat.dead:
+			boat.ride = null
+			boat.hurl(across * THROW.x * randf_range(0.85, 1.15) + Vector3.UP * THROW.y * randf_range(0.8, 1.2))
+	_boats.clear()
+	Sfx.play("boat_break", global_position, 0.0, 0.7)
 
 
 func _exit_tree() -> void:

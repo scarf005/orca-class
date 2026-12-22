@@ -1081,3 +1081,79 @@ static func tanker(variant: int, _rng: RandomNumberGenerator) -> Mesh:
 		for side: float in [-1.0, 1.0]:
 			b.prism(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(side * 1.1 + 0.2, 0.6, z)), 0.6, 0.4, 8, Palette.INK)
 	return b.mesh()
+
+
+## A moored contact mine, one of a string: a horned iron ball riding high in the water under an amber lamp, with the
+## floating line to the next one (variant 0) running off ahead of it.
+static func mine(variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	_mine_into(b, Vector3(0.0, 0.35, 0.0), 1.15)
+	if variant == 0:
+		for k in 7:
+			var z := -1.5 - k * 0.72
+			b.box(_xf(Vector3(sin(k * 1.9) * 0.12, 0.1, z)), Vector3(0.34, 0.3, 0.5), Palette.AMBER if k % 2 == 0 else Palette.CREAM)
+	return b.mesh()
+
+
+static func _mine_into(b: LowPoly, at: Vector3, r: float) -> void:
+	b.prism(_xf(at - Vector3.UP * r), r * 0.5, r * 0.62, 8, Palette.INK, r * 0.97)
+	b.prism(_xf(at - Vector3.UP * r * 0.38), r * 0.97, r * 0.76, 8, Palette.SLATE, r * 0.97)
+	b.prism(_xf(at + Vector3.UP * r * 0.38), r * 0.97, r * 0.62, 8, Palette.INK.lightened(0.12), r * 0.42, Palette.HOT)
+	b.prism(_xf(at - Vector3.UP * r * 0.1), r * 1.02, r * 0.2, 8, Palette.AMBER)
+	for k in 6:
+		var angle := TAU * (k + 0.5) / 6.0
+		var out := Vector3(cos(angle) * 0.8, 0.6, sin(angle) * 0.8)
+		_beam(b, at + out * r * 0.8, at + out * r * 1.42, r * 0.16, Palette.HOT)
+	_beam(b, at + Vector3.UP * r * 0.9, at + Vector3.UP * r * 1.75, r * 0.14, Palette.ASH)
+	b.glow = true
+	b.box(_xf(at + Vector3.UP * r * 1.9), Vector3.ONE * r * 0.42, Palette.AMBER)
+	b.glow = false
+
+
+## A barge heaped with the same mines, striped like everything that wants to be shot.
+static func mine_barge(_variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	b.frustum(_xf(Vector3(0.0, -0.4, 0.0)), Vector2(5.6, 13.0), Vector2(6.8, 15.0), 1.7, Palette.SLATE, Palette.STONE)
+	for k in 8:
+		for side: float in [-1.0, 1.0]:
+			b.box(_xf(Vector3(side * 3.3, 1.45, -6.4 + k * 1.83)), Vector3(0.4, 0.55, 1.83), Palette.AMBER if k % 2 == 0 else Palette.INK)
+	for row: Array in [[1.9, [-1.7, 0.0, 1.7], [-4.2, -2.1, 0.0, 2.1]], [3.5, [-0.85, 0.85], [-3.1, -1.0, 1.1]], [5.0, [0.0], [-2.0, 0.1]]]:
+		for x: float in row[1]:
+			for z: float in row[2]:
+				_mine_into(b, Vector3(x, row[0], z), 0.95)
+	b.box(_xf(Vector3(0.0, 2.5, 5.3)), Vector3(3.2, 2.4, 2.2), Palette.CREAM, Palette.CORAL)
+	b.box(_xf(Vector3(0.0, 2.9, 4.15)), Vector3(2.6, 0.8, 0.1), Palette.INK)
+	return b.mesh()
+
+
+## A tower block waiting to come down: its ground floors are gutted to the columns and wrapped in hazard tape.
+static func doomed_tower(variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	var foot := 11.0
+	b.box(_xf(Vector3(0.0, foot * 0.5, 0.0)), Vector3(5.0, foot, 5.0), Palette.INK)
+	for x: float in [-5.4, 0.0, 5.4]:
+		for z: float in [-5.4, 0.0, 5.4]:
+			if x != 0.0 or z != 0.0:
+				b.box(_xf(Vector3(x, foot * 0.5, z)), Vector3(1.3, foot, 1.3), Palette.CONCRETE)
+	for side: float in [-1.0, 1.0]:
+		for k in 8:
+			var paint: Color = Palette.AMBER if k % 2 == 0 else Palette.INK
+			b.box(_xf(Vector3(-5.7 + k * 1.63, 7.0, side * 6.2)), Vector3(1.63, 1.5, 0.3), paint)
+			b.box(_xf(Vector3(side * 6.2, 7.0, -5.7 + k * 1.63)), Vector3(0.3, 1.5, 1.63), paint)
+	var tower := CityKit.tower(Vector3(13.0, 45.0, 13.0), [0, 3, 8, 7, 6][variant % 5])
+	return _raised(b.mesh(), tower, foot)
+
+
+## `base` with `top` set on it, `height` up.
+static func _raised(base: Mesh, top: Mesh, height: float) -> Mesh:
+	var tool := SurfaceTool.new()
+	var merged := base.duplicate() as ArrayMesh
+	for surface in top.get_surface_count():
+		tool.clear()
+		tool.append_from(top, surface, Transform3D(Basis(), Vector3.UP * height))
+		tool.set_material(top.surface_get_material(surface))
+		tool.commit(merged)
+	return merged

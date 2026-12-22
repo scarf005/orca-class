@@ -1,11 +1,10 @@
 extends TestCase
-## Stages 2-4 pace their hunters in beats like stage 1: each stretch builds to a peak and releases, threats come
+## Stages 3 and 4 pace their hunters in beats like stage 1: each stretch builds to a peak and releases, threats come
 ## from behind and the flanks as well as the haze ahead, and they show and fight close enough to read.
 
 const FODDER := ["drone_boat", "uav", "sea_mine", "skimmer", "fpv"]
 ## The stretches the tank fights through on the rail, between the start and the arenas, per stage.
 const STRETCHES := {
-	2: [Vector2(0.0, 700.0), Vector2(700.0, 1650.0), Vector2(2150.0, 3200.0)],
 	3: [Vector2(0.0, 650.0), Vector2(650.0, 1550.0), Vector2(2000.0, 3300.0)],
 	4: [Vector2(0.0, 1100.0), Vector2(1100.0, 1900.0), Vector2(1900.0, 2500.0), Vector2(3300.0, 4100.0)],
 }
@@ -52,7 +51,7 @@ func test_each_stretch_opens_light_builds_to_a_peak_of_hunters_then_releases() -
 
 
 func test_every_stage_sends_threats_from_behind_and_from_the_flanks_or_close_cover() -> void:
-	for number in [2, 3, 4]:
+	for number in [3, 4]:
 		var entries: Array[Dictionary] = []
 		for event in _waves(number):
 			entries.append(event)
@@ -70,7 +69,7 @@ func test_the_hind_hunts_the_viaduct_and_the_canyon() -> void:
 
 
 func test_scripted_enemies_appear_a_median_of_at_most_95_m_ahead_of_the_tank() -> void:
-	for number in [2, 3, 4]:
+	for number in [3, 4]: # Stages 1 and 2 stand their packs at fixed sites.
 		var world := stage("", false, number)
 		world.process_mode = Node.PROCESS_MODE_DISABLED
 		var distances: Array[float] = []

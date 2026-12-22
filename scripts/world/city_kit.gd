@@ -691,3 +691,81 @@ static func _window(b: LowPoly, center: Vector3, half_width: Vector3, color: Col
 	var f := center - half_width + up
 	b.tri(a, c, e, color, outward)
 	b.tri(a, e, f, color, outward)
+
+
+## Cars of the driverless metro, 12.4 m long with the rails at y = 0 and the nose at -Z: stainless sides with a wide
+## stripe in the enemy's red.
+static func _metro_engine(_variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	_metro_body(b, -3.6)
+	# A raked nose: dark windscreen, a red eye across the whole front and a plough under it.
+	b.frustum(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 2.15, -3.6)), Vector2(3.1, 3.1), Vector2(2.3, 1.7), 2.4, Palette.MIST, Palette.INK, Vector2(0.0, 0.5))
+	b.frustum(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.0, 0.7, -4.4)), Vector2(3.3, 0.7), Vector2(0.5, 0.5), 2.2, Palette.HOT)
+	b.glow = true
+	b.box(_xf(Vector3(0.0, 1.75, -6.02)), Vector3(2.0, 0.34, 0.14), Palette.RED)
+	for side: float in [-1.0, 1.0]:
+		b.box(_xf(Vector3(side * 1.05, 1.1, -5.3)), Vector3(0.5, 0.34, 0.6), Palette.WHITE)
+	b.glow = false
+	# The pantograph.
+	for side: float in [-1.0, 1.0]:
+		b.box(_xf(Vector3(side * 0.6, 4.35, 2.2), 0.0, 0.7), Vector3(0.12, 1.6, 0.12), Palette.INK)
+		b.box(_xf(Vector3(side * 0.6, 5.3, 2.2), 0.0, -0.7), Vector3(0.12, 1.4, 0.12), Palette.INK)
+	b.box(_xf(Vector3(0.0, 5.8, 1.8)), Vector3(2.2, 0.12, 0.3), Palette.AMBER)
+	return b.mesh()
+
+
+static func _metro_cabin(_variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	_metro_body(b, -6.2)
+	return b.mesh()
+
+
+## Body from `front` back to the coupling: bogies, skirt, stripe, doors and lit windows.
+static func _metro_body(b: LowPoly, front: float) -> void:
+	var length := 6.2 - front
+	var middle := (6.2 + front) * 0.5
+	_metro_bogies(b)
+	b.box(_xf(Vector3(0.0, 0.85, middle)), Vector3(2.9, 0.5, length), Palette.SLATE)
+	b.box(_xf(Vector3(0.0, 2.25, middle)), Vector3(3.1, 2.4, length), Palette.MIST)
+	b.frustum(_xf(Vector3(0.0, 3.45, middle)), Vector2(3.1, length), Vector2(2.2, length), 0.4, Palette.STONE, Palette.ASH)
+	b.box(_xf(Vector3(0.0, 1.45, middle)), Vector3(3.2, 0.6, length), Palette.HOT)
+	var z := front + 1.3
+	var k := 0
+	while z < 5.6:
+		for side: float in [-1.0, 1.0]:
+			if k % 2 == 0:
+				b.glow = true
+				b.box(_xf(Vector3(side * 1.56, 2.6, z)), Vector3(0.06, 0.95, 1.4), Palette.BUTTER)
+				b.glow = false
+			else:
+				b.box(_xf(Vector3(side * 1.58, 2.15, z)), Vector3(0.08, 2.1, 1.2), Palette.TEAL)
+				b.box(_xf(Vector3(side * 1.62, 2.6, z)), Vector3(0.06, 0.8, 0.8), Palette.INK)
+		z += 1.65
+		k += 1
+
+
+static func _metro_bogies(b: LowPoly) -> void:
+	for z: float in [-4.1, 4.1]:
+		b.box(_xf(Vector3(0.0, 0.5, z)), Vector3(2.2, 0.4, 2.6), Palette.INK)
+		for side: float in [-1.0, 1.0]:
+			for end: float in [-0.9, 0.9]:
+				b.prism(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(side * 0.85 + 0.12, 0.42, z + end)), 0.42, 0.24, 8, Palette.STONE)
+	b.box(_xf(Vector3(0.0, 0.75, 6.5)), Vector3(0.4, 0.3, 0.9), Palette.INK)
+
+
+## A flatcar with a gun deck: low hazard-striped sides, sandbags at both ends.
+static func _metro_flat(_variant: int, _rng: RandomNumberGenerator) -> Mesh:
+	var b := LowPoly.new()
+	b.vivid = true
+	_metro_bogies(b)
+	b.box(_xf(Vector3(0.0, 1.0, 0.0)), Vector3(3.1, 0.5, 12.4), Palette.SLATE, Palette.STONE)
+	for k in 8:
+		for side: float in [-1.0, 1.0]:
+			b.box(_xf(Vector3(side * 1.55, 1.2, -5.43 + k * 1.55)), Vector3(0.18, 0.7, 1.55), Palette.HOT if k % 2 == 0 else Palette.CREAM)
+	for end: float in [-1.0, 1.0]:
+		for k in 3:
+			b.box(_xf(Vector3(-1.0 + k, 1.5, end * 5.7), k * 0.2), Vector3(0.95, 0.5, 0.7), Palette.STRAW)
+		b.box(_xf(Vector3(0.0, 1.95, end * 5.7), 0.1), Vector3(1.6, 0.45, 0.6), Palette.OCHRE)
+	return b.mesh()

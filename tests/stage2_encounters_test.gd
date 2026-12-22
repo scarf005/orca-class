@@ -2,20 +2,14 @@ extends TestCase
 ## Encounter density, lane choices and the main-gun contract use the live city.
 
 
-func test_stage_sends_few_hunters_in_small_squads_with_fodder_packs_to_mow_down() -> void:
+func test_stage_sends_few_hunters_and_packs_for_the_toys() -> void:
 	for hard in [false, true]:
-		var waves := Stage2.new().events(hard).filter(func(e: Dictionary) -> bool: return e.type == "wave" and e.kind not in ["sea_mine", "rooftop_battery"])
-		var fodder := waves.filter(func(e: Dictionary) -> bool: return e.kind in ["drone_boat", "uav"] and not e.has("squad"))
-		var total := 0
-		for event in waves.filter(func(e: Dictionary) -> bool: return e not in fodder):
-			var group := int(event.get("count", 1))
-			for member: Dictionary in event.get("squad", []):
-				group += int(member.get("count", 1))
-			total += group
-			check(group <= (6 if hard else 3), "the group at d=%d is %d enemies, a hunter with at most two escorts (hard=%s)" % [event.d, group, hard])
-		check(total <= (41 if hard else 25), "the whole course sends %d hunters besides the bosses (hard=%s)" % [total, hard])
-		var packs := fodder.reduce(func(sum: int, pack: Dictionary) -> int: return sum + int(pack.get("count", 1)), 0) as int
-		check(packs >= 25, "fodder packs send %d enemies to mow down (hard=%s)" % [packs, hard])
+		var waves := Stage2.new().events(hard).filter(func(e: Dictionary) -> bool: return e.type == "wave")
+		var hunters := waves.filter(func(e: Dictionary) -> bool: return e.kind in ["torpedo_boat", "abel", "kain", "adam", "hind", "mortar"])
+		check(hunters.size() >= 8 and hunters.size() <= 14, "%d hunters besides the bosses, each a fight of its own (hard=%s)" % [hunters.size(), hard])
+		check(hunters.all(func(e: Dictionary) -> bool: return e.get("count", 1) == 1 and e.hard_scale == 1.0), "none of them comes in a crowd or doubles on hard (hard=%s)" % hard)
+		var packed := waves.filter(func(e: Dictionary) -> bool: return e.has("wake") and e not in hunters).reduce(func(sum: int, e: Dictionary) -> int: return sum + int(e.count), 0) as int
+		check(packed >= 110, "%d of the small ones lie in packs at fixed sites (hard=%s)" % [packed, hard])
 
 
 func test_every_split_offers_two_different_lane_rewards() -> void:
@@ -33,7 +27,7 @@ func test_every_split_offers_two_different_lane_rewards() -> void:
 		check_near(rewards[0].u, lanes.x, 0.01, "left reward is reachable")
 		check_near(rewards[1].u, lanes.y, 0.01, "right reward is reachable")
 		var rich: Dictionary = rewards[0] if rewards[0].id not in ["repair", "era"] else rewards[1]
-		check(events.any(func(e: Dictionary) -> bool: return e.type == "wave" and e.has("squad") and e.d <= split.d and split.d - e.d < 100.0 and absf(float(e.get("u", 0.0)) - float(rich.u)) < 1.0), "split %d's counter lane has an elite guarding it" % index)
+		check(events.any(func(e: Dictionary) -> bool: return e.type == "wave" and e.kind == "torpedo_boat" and e.d <= split.d and split.d - e.d < 100.0 and absf(float(e.get("u", 0.0)) - float(rich.u)) < 1.0), "split %d's counter lane has an elite guarding it" % index)
 
 
 func test_adam_takes_three_first_box_shells() -> void:

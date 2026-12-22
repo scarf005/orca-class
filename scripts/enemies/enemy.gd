@@ -48,6 +48,8 @@ var _flame_tick := 0.0
 var hidden := false
 var arriving := false ## Walking in from the haze: out of reach until its first wind-up is over.
 var wakes_within := 0.0 ## Above 0 it dozes where it stands until the tank is this close along the road or something hurts it.
+var ride: Node3D ## What it rides on, if anything: it goes where that goes and fights from there...
+var seat := Vector3.ZERO ## ...standing at this place on it.
 var startled := 0.0 ## Seconds left of the start it wakes with.
 var _warned := false
 var ambush_host: Prop
@@ -119,6 +121,8 @@ func tick(delta: float) -> void:
 	else:
 		startled = maxf(0.0, startled - delta)
 		behave(delta)
+	if is_instance_valid(ride):
+		global_position = ride.to_global(seat)
 	if arriving:
 		# Only a warning that ended in a shot counts: a wind-up dropped when its firing spot slips keeps it out of reach.
 		var warning := telegraphing()
@@ -294,7 +298,7 @@ func _bank_evasion(delta: float) -> void:
 
 ## Prints for what it drove over since the last frame; none while it is in the reservoir.
 func _leave_marks() -> void:
-	if mark_offsets.is_empty():
+	if mark_offsets.is_empty() or is_instance_valid(ride):
 		return
 	var side := Vector3(model.global_basis.x.x, 0.0, model.global_basis.x.z).normalized()
 	var hull := Transform3D(Basis(side, Vector3.UP, side.cross(Vector3.UP)), global_position)

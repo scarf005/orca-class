@@ -32,6 +32,8 @@ var score := 0
 var rolls := false ## A ball at rest: whatever would break it sends it rolling instead (see Roller).
 var fall_dir := Vector3.ZERO ## One of a row of giants: whatever would break it tips it this way onto what stands there, and it takes the next one along.
 var feat: Feat ## What the row it belongs to has crushed so far.
+var fuse := 0.0 ## Above 0 it is one of a string of charges: it goes off this many seconds after its neighbour did.
+var _lit := -1.0
 var min_charge := 0 ## Main-gun charge stage (Armament.stage) a hit needs to break this prop. Above 0, a free-driving tank stops against it instead of crushing it.
 
 
@@ -42,7 +44,10 @@ const BUILDINGS := ["house", "infested_house", "hall", "greenhouse", "church", "
 ## Tuned live in the duel mode, hence static vars: at 105 km/h a slow fall lands behind the tank.
 static var TOPPLE_TIME := 0.45 ## Seconds a tall thing takes to fall flat.
 const GIANT_TOPPLE_TIME := 0.75 ## A row goes over a little faster than the tank drives past it.
-const GIANT_REACH := 4.5 ## Metres to each side of a fallen giant that it flattens.
+const GIANT_REACH := 4.5 ## Metres to each side of a fallen giant that it flattens, or a little past its own walls if it is wider.
+const TOWER_TOPPLE_TIME := 1.15 ## A tower block takes longer to come down than a pylon.
+const RUBBLE_HEAPS := 9
+const CONTACT_DAMAGE := 14.0 ## A charge the tank runs into goes off under it.
 const GIANT_DAMAGE := 600.0
 static var COLLAPSE_TIME := 0.45 ## Seconds a building takes to sink or fold.
 static var KNOCK_SPEED := 10.0 ## m/s a tall thing is knocked flying at by a plain blow; harder ones throw it faster.
@@ -314,12 +319,28 @@ static func _rammed(hit: Hit) -> bool:
 	return hit != null and hit.kind == Hit.Kind.RAM and hit.source is Tank
 
 
+## Its neighbour on the string went off.
+func light() -> void:
+	if dead or _lit >= 0.0:
+		return
+	_lit = fuse
+	always_tick = true
+	set_process(true)
+
+
 func tick(delta: float) -> void:
+	if _lit >= 0.0:
+		_lit -= World.current.unfrozen(delta)
+		if _lit < 0.0:
+			die(feat.hit(max_hp, global_position, Vector3.UP))
+		return
 	if _topple < 0.0:
 		return
 	delta = World.current.unfrozen(delta)
 	_topple += delta
-	var time := GIANT_TOPPLE_TIME if fall_dir != Vector3.ZERO else TOPPLE_TIME * (0.6 if falls else 1.0)
+	var time := TOPPLE_TIME * (0.6 if falls else 1.0)
+	if fall_dir != Vector3.ZERO:
+		time = TOWER_TOPPLE_TIME if footprint > GIANT_REACH else GIANT_TOPPLE_TIME
 	var k := minf(_topple / time, 1.0)
 	global_basis = Basis(_topple_axis, k * k * PI * 0.5) * _topple_start.basis
 	global_position.y = lerpf(_topple_start.origin.y, Course.height_at(_topple_start.origin), k)
@@ -341,12 +362,13 @@ func _crush_under() -> void:
 	var world := World.current
 	var foot := _topple_start.origin
 	var tip := foot + fall_dir * height
+	var reach := maxf(GIANT_REACH, footprint + 1.5)
 	var near := func(point: Vector3) -> float: return Geometry2D.get_closest_point_to_segment(Vector2(point.x, point.z), Vector2(foot.x, foot.z), Vector2(tip.x, tip.z)).distance_to(Vector2(point.x, point.z))
-	for enemy: Entity in world.enemies.duplicate():
-		if not enemy.dead and not enemy.flying and near.call(enemy.global_position) < GIANT_REACH + enemy.radius:
-			feat.strike(enemy, GIANT_DAMAGE, fall_dir)
-	for prop: Prop in world.props.near(foot, tip, GIANT_REACH):
-		if prop != self and not prop.dead and prop.fall_dir == Vector3.ZERO and prop.box_size == Vector3.ZERO and near.call(prop.global_position) < GIANT_REACH + prop.footprint:
+	var victims := world.enemies.filter(func(enemy: Entity) -> bool: return not enemy.dead and not enemy.flying and near.call(enemy.global_position) < reach + enemy.radius)
+	for enemy: Entity in victims:
+		feat.strike(enemy, GIANT_DAMAGE * (Feat.HUGE if footprint > GIANT_REACH else 1.0), fall_dir)
+	for prop: Prop in world.props.near(foot, tip, reach):
+		if prop != self and not prop.dead and prop.fall_dir == Vector3.ZERO and prop.box_size == Vector3.ZERO and near.call(prop.global_position) < reach + prop.footprint:
 			var blow := feat.hit(99999.0, prop.global_position, fall_dir)
 			blow.kind = Hit.Kind.RAM
 			prop.take_hit(blow)
@@ -355,8 +377,24 @@ func _crush_under() -> void:
 		at.y = Course.height_at(at)
 		world.fx.dust(at, 10, 4.0, Palette.MIST)
 		world.fx.debris(at, 4, debris, 8.0, 0.5, fall_dir)
+	if footprint > GIANT_REACH:
+		_leave_rubble(foot, tip)
 	world.shake(0.6, tip)
 	Sfx.play("blast", tip, 0.0, 0.7)
+
+
+## A tower block comes to pieces where it lies: heaps of it along its length for the tank to plough through.
+func _leave_rubble(foot: Vector3, tip: Vector3) -> void:
+	for i in RUBBLE_HEAPS:
+		var heap := Prop.new()
+		heap.setup("city_rubble", PropKit.mesh("city_rubble", i % 4), 2.5, 2.2, 10.0)
+		heap.crushable = true
+		heap.debris = debris
+		var at := foot.lerp(tip, (i + 0.5) / RUBBLE_HEAPS) + Vector3(randf_range(-3.0, 3.0), 0.0, randf_range(-3.0, 3.0))
+		at.y = maxf(Course.height_at(at), Water.surface_at(at) - 0.6)
+		heap.position = at
+		heap.rotation.y = randf() * TAU
+		World.current.props.add_child(heap)
 
 
 func hit_test(from: Vector3, to: Vector3, extra_radius := 0.0) -> float:
@@ -501,13 +539,19 @@ func on_death(hit: Hit) -> void:
 	for piece in supports:
 		if not is_instance_valid(piece) or piece.dead:
 			continue
-		if _rammed(hit):
+		if piece.fuse > 0.0:
+			piece.light()
+		elif _rammed(hit):
 			# Rammed, the whole stack goes up at once instead of waiting to fall.
 			piece.take_hit(hit)
 		else:
 			# Knocked out from one side, what it held falls away from the blow.
 			piece.topple(hit != null and hit.by_player(), piece.global_position - push * 5.0 if push != Vector3.ZERO else global_position)
-	if explosive:
+	if explosive and feat != null:
+		feat.burst(center, blast_size)
+		if _rammed(hit):
+			world.player.take_hit(Hit.make(Hit.Kind.BLAST, CONTACT_DAMAGE, center, Vector3.UP))
+	elif explosive:
 		# Wrecks the player sets off only hurt enemies; stray enemy fire makes them dangerous to everyone.
 		var by_player := hit != null and hit.by_player()
 		# Chain blasts carry this prop as their source so kills count as collateral.

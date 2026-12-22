@@ -15,7 +15,7 @@ func _hollow(feature: Dictionary) -> bool:
 ## launch ramp or the sunken concourse.
 func _obstacle(d: float) -> bool:
 	var ramp := Stage2.RAMPS.any(func(r: Dictionary) -> bool: return d >= float(r.d) - 4.0 and d <= float(r.d) + float(r.length) + float(r.tail) + 4.0)
-	var deck := d >= Stage2.ON_RAMP.x - 4.0 and d <= Stage2.OFF_RAMP.y + 4.0 or d >= Stage2.CONCOURSE.x - 4.0 and d <= Stage2.CONCOURSE.w + 4.0
+	var deck := d <= Stage2.FLYOVER_END + 4.0 or d >= Stage2.ON_RAMP.x - 4.0 and d <= Stage2.OFF_RAMP.y + 4.0 or d >= Stage2.CONCOURSE.x - 4.0 and d <= Stage2.CONCOURSE.w + 4.0
 	return ramp or deck or Stage2.RELIEF.any(func(f: Dictionary) -> bool: return absf(d - f.d) < f.rz and (_hollow(f) or CANYON_MOUNDS.has(f.d) or f.d == CANYON_SIDE_MOUND or BAY_ISLANDS.has(f.d)))
 
 
