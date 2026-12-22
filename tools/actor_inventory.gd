@@ -34,7 +34,7 @@ static func names(actor: String, variant: String) -> Array:
 			return ["body", "eye", "arm", "pod", "lid", "thigh", "shin", "foot", "wheels", "thigh", "shin", "foot", "wheels"]
 		"quad_mech":
 			return ["body", "turret", variant, "thigh_left", "shin_left", "wheel", "thigh_right", "shin_right", "wheel", "thigh_left", "shin_left", "wheel", "thigh_right", "shin_right", "wheel"]
-		"fpv_drone": return ["body", "rotor", "rotor", "rotor", "rotor", "light"]
+		"fpv_drone": return ["body", "warhead", "rotor", "rotor", "rotor", "rotor", "light"]
 		"uav": return ["body", "prop", "gun"] if variant == "strafe" else ["body", "prop"]
 		"helicopter": return ["body", "rotor", "tail_rotor", "chin", "pod", "pod"]
 		"tiltrotor": return ["body", "ramp", "nacelle", "blades", "nacelle", "blades", "gun"]

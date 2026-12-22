@@ -44,7 +44,7 @@ from Godot's importer and release builds. Commit both the edited `.blend` and it
 | ugv | Gun/ATGM and supply hulls, turret, both barrels, eye |
 | walker | Gun/missile variants share body, eye, arm, pod/lid, thighs/shins/feet/wheels |
 | quad_mech | Flak/mortar, body/turret, left/right thighs/shins, wheel |
-| fpv_drone | Body, rotors, light; all approach/pursuit patterns share geometry |
+| fpv_drone | X-frame body, slung warhead, rotor and camera light |
 | uav | Bomb/strafe body and propeller; strafe gun |
 | helicopter | Body, main/tail rotors, chin gun, rocket pods |
 | tiltrotor | Body, ramp, nacelles, blades, door gun; all squad choices share geometry |

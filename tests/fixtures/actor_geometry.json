@@ -144,16 +144,20 @@
     },
     "fpv_drone": {
       "body": {
-        "triangles": 72,
-        "sha256": "29a25554ea61968d959b69ce5f05ef56b0d2c08ce108da3cc3e49feb6f50c7a7"
+        "triangles": 280,
+        "sha256": "4592b23459f61aab0f72cfe14753ca9a4aa310373c0c270622686ebcabf0db48"
       },
       "light": {
-        "triangles": 12,
-        "sha256": "39bbd8440b5c40c3029181469650dd06e03d7a3824dd671c2048148d51bc327c"
+        "triangles": 24,
+        "sha256": "1ca557d9ff285e9b9d63865f371d8bfeaa1063b85328f83a47d4e93b659de6f7"
       },
       "rotor": {
-        "triangles": 24,
-        "sha256": "3617627422bb1e8f0c097fa95ac09329520c8f973d8c248a001b1311805f5f5a"
+        "triangles": 18,
+        "sha256": "324c7dfa11991e70e814d1b63313beaf7ab06e90bda232591ae637b2ea54a23c"
+      },
+      "warhead": {
+        "triangles": 104,
+        "sha256": "950762f6f82d1f0459dd700da272b27c62fa457a287300e0beb6f2da4d44c2dc"
       }
     },
     "glinter": {
@@ -332,16 +336,16 @@
     },
     "spitter": {
       "base": {
-        "triangles": 50,
-        "sha256": "558a02eb58bd70fc3d5d7c836b9c8b77f6106161c7241965cb57d3bc8a835447"
+        "triangles": 256,
+        "sha256": "2b48ccf28896e0355b7b22db2d8953a03dee2b0b9dfb9250847ee1ac3c4d6003"
       },
       "sac": {
-        "triangles": 200,
-        "sha256": "a2146030cef4e196641ab6af5687dbcee71a3abcec4b0950e0fac15611a82ffb"
+        "triangles": 264,
+        "sha256": "a85c13c29dd1455e7a1cbbebde89b73ab7f8a7eb254ef797f09788f465edf806"
       },
       "stalk": {
-        "triangles": 24,
-        "sha256": "8c02a0e0795a5ec0bdeba2ee7f74940e4f44794e99ff8f5b7deca63373a0740a"
+        "triangles": 64,
+        "sha256": "2c659b7fd41da8740af5850eec8101a3707ed6b8cfdeffce952abe2aba4ada65"
       }
     },
     "sporefly": {
@@ -482,16 +486,16 @@
     },
     "uav": {
       "body": {
-        "triangles": 132,
-        "sha256": "40502ba6fd5a3b94385b9b32820631650568a77ebf5b9d065c158ca97e27c895"
+        "triangles": 560,
+        "sha256": "121dd520de461d296976ed4110a0b6f58f5952f9c434ac2c39c34b3840464389"
       },
       "gun": {
-        "triangles": 24,
-        "sha256": "b32ce4fbf8cd20493c41f16b3bf286966f583fada089fe7ae4d48640854ac885"
+        "triangles": 56,
+        "sha256": "ef631627006de86b52036b50a688c35ecf6d0d5ed309cbde19ef46b1d12d1a9b"
       },
       "prop": {
-        "triangles": 24,
-        "sha256": "b3f71954c76f42432b7f301eec05a81531667a3d492ce46ea356ef795ccf26de"
+        "triangles": 18,
+        "sha256": "8471b664992accf2c8f482bba58378ea8eeb28c94fe227c0db77130603eed873"
       }
     },
     "ugv": {

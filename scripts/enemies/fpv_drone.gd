@@ -54,22 +54,21 @@ func build() -> void:
 	var body := MeshInstance3D.new()
 	body.mesh = ActorMeshes.mesh("fpv_drone", "body")
 	model.add_child(body)
-	if napalm:
-		var canister := MeshInstance3D.new()
-		canister.mesh = ActorMeshes.mesh("burner", "canister")
-		canister.position = Vector3(0, -0.15, 0.1)
-		model.add_child(canister)
+	var cargo := MeshInstance3D.new()
+	cargo.mesh = ActorMeshes.mesh("burner", "canister") if napalm else ActorMeshes.mesh("fpv_drone", "warhead")
+	cargo.position = Vector3(0, -0.15, 0.1) if napalm else Vector3.ZERO
+	model.add_child(cargo)
 	for i in 4:
 		var angle := PI * 0.25 + i * PI * 0.5
 		var rotor := MeshInstance3D.new()
 		rotor.mesh = ActorMeshes.mesh("fpv_drone", "rotor")
-		rotor.position = Vector3(cos(angle), 0.08, sin(angle)) * 0.53
+		rotor.position = Vector3(cos(angle) * 0.7, 0.13, sin(angle) * 0.7)
 		rotor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		model.add_child(rotor)
 		_rotors.append(rotor)
 	_light = MeshInstance3D.new()
 	_light.mesh = ActorMeshes.mesh("fpv_drone", "light")
-	_light.position = Vector3(0, 0.05, -0.4)
+	_light.position = Vector3(0, 0.12, -0.55)
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = Palette.SKY

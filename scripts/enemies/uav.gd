@@ -59,7 +59,7 @@ func build() -> void:
 	model.add_child(body)
 	_prop = MeshInstance3D.new()
 	(_prop as MeshInstance3D).mesh = ActorMeshes.mesh("uav", "prop")
-	_prop.position = Vector3(0, 0, 1.9)
+	_prop.position = Vector3(0, 0, 1.94)
 	model.add_child(_prop)
 	if attack == "strafe":
 		_gun = Node3D.new()
