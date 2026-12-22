@@ -162,7 +162,7 @@ func _update_drop_shadows() -> void:
 			if not is_instance_valid(body) or body.is_queued_for_deletion() or (body is Enemy and (body as Enemy).hidden):
 				continue
 			var at := body.global_position
-			var ground := Course.height_at(at)
+			var ground: float = (body as Entity).ground_height() if body is Entity else Course.height_at(at)
 			var height := at.y - ground
 			var fade := 1.0 - clampf(height / DROP_SHADOW_FADE, 0.0, 1.0)
 			if fade <= 0.0:

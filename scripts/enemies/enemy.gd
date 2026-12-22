@@ -49,6 +49,10 @@ var killing_hit: Hit ## The lethal hit retained through a delayed crash or death
 var _flame_tick := 0.0
 var hidden := false
 var arriving := false ## Walking in from the haze: out of reach until its first wind-up is over.
+const NAP := 0.2 ## Seconds between looks at its surroundings while it sleeps.
+var _nap := 0.0
+var _bed := Vector3.INF ## Where it lies asleep...
+var _bed_d := 0.0 ## ...and how far along the road that is.
 var wakes_within := 0.0 ## Above 0 it dozes where it stands until the tank is this close along the road or something hurts it.
 var ride: Node3D ## What it rides on, if anything: it goes where that goes and fights from there...
 var seat := Vector3.ZERO ## ...standing at this place on it.
@@ -121,6 +125,13 @@ func tick(delta: float) -> void:
 	model.position = model.position.lerp(Vector3.ZERO, 1.0 - exp(-22.0 * delta)) + jitter
 	if wakes_within > 0.0:
 		_doze()
+		if wakes_within > 0.0 and global_position == _last_position and not is_instance_valid(ride):
+			velocity = Vector3.ZERO
+			_nap += delta
+			if _nap < NAP:
+				return
+			delta = _nap
+			_nap = 0.0
 	else:
 		startled = maxf(0.0, startled - delta)
 		behave(delta)
@@ -154,7 +165,10 @@ func tick(delta: float) -> void:
 ## Asleep on its feet: it breathes slowly and does nothing else until the tank comes near.
 func _doze() -> void:
 	model.scale = Vector3(1.0, 1.0 + 0.05 * sin(age * 2.6), 1.0)
-	if Course.to_course(global_position).x - World.current.rail.d < wakes_within:
+	if global_position != _bed:
+		_bed = global_position
+		_bed_d = Course.to_course(_bed).x
+	if _bed_d - World.current.rail.d < wakes_within:
 		_rouse()
 
 

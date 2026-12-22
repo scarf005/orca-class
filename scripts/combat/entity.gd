@@ -28,6 +28,8 @@ var invulnerable := false
 var always_tick := true ## False for scenery: it only processes while a hit flash is showing.
 var _flash := 0.0
 var _smoke_tick := 0.0
+var _ground_at := Vector3.INF
+var _ground_height := 0.0
 var _wet := false ## Standing in the reservoir.
 var _wake_tick := 0.0
 var _meshes: Array[GeometryInstance3D] = []
@@ -170,6 +172,14 @@ func show_damage(delta: float, size: float) -> void:
 		for i in 2:
 			var flame_at := at + Vector3(randf_range(-1, 1), 0.0, randf_range(-1, 1)) * size * 0.3
 			fx.spawn(Fx.Kind.FLAME, flame_at, Vector3(0, randf_range(3.0, 6.0), 0), randf_range(0.35, 0.7), puff * 0.9, [Palette.BUTTER, Palette.AMBER, Palette.CORAL, Palette.HOT][randi() % 4], {"drag": 1.0})
+
+
+## The ground's height under it, looked up again only once it has moved.
+func ground_height() -> float:
+	if global_position != _ground_at:
+		_ground_at = global_position
+		_ground_height = Course.height_at(_ground_at)
+	return _ground_height
 
 
 ## Ground units in water: a splash as they drive in, then a bow wave while they move and
