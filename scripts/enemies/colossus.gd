@@ -58,6 +58,7 @@ const SWEEP_LASH := 0.3 ## Seconds the lash takes across the corridor.
 const DYING_TIME := 1.0 ## Seconds from the killing blow to the final blast.
 const DEATH_BLAST_RATE := 19.0 ## Random blasts a second while dying, as dense as the old 8 a second over 2.4 s.
 const DEATH_SINK := 0.6 ## How much of its height it sinks by then.
+const MOUTH := Vector3(0, 3.7, 6.2) ## Where its tongue comes out.
 const PART_LABELS := {"left": "NODE L", "right": "NODE R", "top": "NODE TOP", "core": "CORE"}
 
 class Part:
@@ -131,9 +132,9 @@ func build() -> void:
 	_body_mesh = MeshInstance3D.new()
 	_body_mesh.mesh = ActorMeshes.mesh("colossus", "body")
 	model.add_child(_body_mesh)
-	for spec in [["left", Vector3(-4.8, 4.5, 3.6)], ["right", Vector3(5.0, 4.0, 3.2)], ["top", Vector3(0.0, 10.5, 1.8)]]:
+	for spec in [["left", Vector3(-4.8, 4.9, 3.6)], ["right", Vector3(5.0, 4.5, 3.4)], ["top", Vector3(0.0, 13.1, 0.8)]]:
 		parts.append(_make_part(spec[0], spec[1], 1.7, NODE_HP, CAP_HP))
-	core = _make_part("core", Vector3(0, 4.5, 5.2), 2.4, CORE_HP, 0.0)
+	core = _make_part("core", Vector3(0, 3.7, 5.6), 2.4, CORE_HP, 0.0)
 	core.mesh.visible = false
 	max_hp = _total_hp()
 	hp = max_hp
@@ -489,13 +490,22 @@ func _hit_tip(hit: Hit) -> void:
 	_finish(move)
 
 
-## Draws the tendril from the colossus's face to `tip`, arching over by `arch` metres.
+## Draws the tendril from the colossus's mouth to `tip`, arching over by `arch` metres: each link, a metre long along -Z,
+## stretches to the next one, and the barbed last one points on past the tip.
 func _show_tendril(tip: Vector3, arch := 5.0) -> void:
-	var root := global_transform * Vector3(0, 3.0, 4.0)
+	var root := global_transform * MOUTH
 	_tendril_tip = tip
-	for i in _tendril.size():
-		var t := float(i) / (_tendril.size() - 1)
-		_tendril[i].global_position = root.lerp(tip, t) + Vector3.UP * sin(t * PI) * arch
+	var last := _tendril.size() - 1
+	var joints: Array[Vector3] = []
+	for i in last + 1:
+		var t := float(i) / last
+		joints.append(root.lerp(tip, t) + Vector3.UP * sin(t * PI) * arch)
+	for i in last + 1:
+		var link := joints[i + 1] - joints[i] if i < last else joints[i] - joints[i - 1]
+		if link.length() < 0.01:
+			link = global_basis.z
+		var turned := Basis.looking_at(link, Vector3.UP if absf(link.normalized().y) < 0.98 else global_basis.z)
+		_tendril[i].global_transform = Transform3D(turned * Basis.from_scale(Vector3(1.0, 1.0, link.length() if i < last else 1.0)), joints[i])
 		_tendril[i].visible = true
 
 

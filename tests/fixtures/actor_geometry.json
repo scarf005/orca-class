@@ -18,40 +18,40 @@
     },
     "colossus": {
       "body": {
-        "triangles": 740,
-        "sha256": "7138a15c7120ee8185196368e5f300cd779303b3700ebc71b9e421279b403288"
+        "triangles": 1804,
+        "sha256": "0e40ad547033a9a540993e38ee1c65520737373edad2988adf2c3a6828c6a8b5"
       },
       "cap_left": {
-        "triangles": 20,
-        "sha256": "f773b7fbd86e0888bd6cb1df3ba8d00a24dd98368380cb2a9886b1d1a5331c47"
+        "triangles": 64,
+        "sha256": "bb4769b1e15c0a670d52fe7882a7a67003d23cfb623d7a48a57585936829ef99"
       },
       "cap_right": {
-        "triangles": 20,
-        "sha256": "7fa8da10a2c3dd5f7ec724ae6d51522f9395b9033c2d421355028b4c084fcdaa"
+        "triangles": 64,
+        "sha256": "628e8733eb27a26f134e0abe5d95084c6df7cf10e19049d51f7def7fe9ccb9b6"
       },
       "cap_top": {
-        "triangles": 20,
-        "sha256": "6a87c0b5e1f88e1779aa4eefd181e2b18e99fed62a9e26340e9fbda274cdbb81"
+        "triangles": 180,
+        "sha256": "beb5b91488bbbb419cd89a147acfdcbd477b45b85aaac0a8778e44c3469db455"
       },
       "core": {
-        "triangles": 80,
-        "sha256": "150b1aeead50f50b669dde6dd70ef693720dd82b7dc844cc2b951520c0589225"
+        "triangles": 240,
+        "sha256": "5d2c7744ca3862634878f0678e29ce412442b1fae74a1c4d4755902ec0119df6"
       },
       "geyser": {
         "triangles": 28,
         "sha256": "5b4c61f73e7bd363a6f61990946de1dd684181cd488a205778ea8857be935a0a"
       },
       "node_left": {
-        "triangles": 80,
-        "sha256": "1c618f87ac28e5c705a4bdf1aec4b656d8693378e5f94c385eca969854146ede"
+        "triangles": 160,
+        "sha256": "b95b422b75e62e0898fe2a3168d515abcbb20d3a20d2cad2ab7fe67700b73355"
       },
       "node_right": {
-        "triangles": 80,
-        "sha256": "c5a273966bb70728d6aff18260232383b458e3aad531dac174dc5706ce08d431"
+        "triangles": 160,
+        "sha256": "47c6cdc75514df5af52517247365672c86527a4e7b991279c594401a8f26f1ae"
       },
       "node_top": {
-        "triangles": 80,
-        "sha256": "f4471403e95835482b9906b1ff8d85d4a0cf7730e4e34601ff9ba73bc832c344"
+        "triangles": 112,
+        "sha256": "8714ea2d1b5961d6ef68c7eaf72cb8eeee91986acbc636bddb74a8fa50cef3b1"
       },
       "puff": {
         "triangles": 80,
@@ -66,40 +66,40 @@
         "sha256": "dc30acd254d1af3e579e46574f4f6928114799dd54008ad040ecf6da82db088a"
       },
       "tendril_0": {
-        "triangles": 20,
-        "sha256": "73dc07297928c6bad818b47ffef5a4aea910d1ec4d3b79451430640c89358d9b"
+        "triangles": 42,
+        "sha256": "38416c53fc92c8c8183fd4c03f0e3194180f7944a166e224e0a7a64336033e02"
       },
       "tendril_1": {
-        "triangles": 20,
-        "sha256": "fb8a89d7e8de2d94931aff57bdeb16d0fac4279898fd344d4790428e7f355e10"
+        "triangles": 42,
+        "sha256": "180aff93c7408c7bf8199961383a71e318a445a0c331e126cc9b2034a71d7ff0"
       },
       "tendril_2": {
-        "triangles": 20,
-        "sha256": "2154fb1caf1054e697ab9d1e0f08a77dd68b62e57e50a9aa89206b38056cbded"
+        "triangles": 42,
+        "sha256": "4f332c2300cd1aa9980f43abebb6acef61ff53a24a667fe2edac7a5dd2450025"
       },
       "tendril_3": {
-        "triangles": 20,
-        "sha256": "c55179563826f27a42927303fdf63d916e425d3b928dd7eb0829ff19feb561a1"
+        "triangles": 42,
+        "sha256": "8ce6f68994e9d7443924fbccaacaf2f35a8edb6fb01657db8c2403de0a4745ec"
       },
       "tendril_4": {
-        "triangles": 20,
-        "sha256": "43467412e5129e1efca539fb2d19fb497cabd9382fe845f3d7747bb79ce13d2d"
+        "triangles": 42,
+        "sha256": "d3f8e700d7c7fca83c307ba02e7c829536e4a28bf1d1887a191cd218715ceb36"
       },
       "tendril_5": {
-        "triangles": 20,
-        "sha256": "3240d3b26dc282fd5e8722994ace5ef022289adbe7718855e8448dd1f8c72d8e"
+        "triangles": 42,
+        "sha256": "9fe257929aca4aeec6ed3f1c969d19c680e0d6b71e7846fa4088ea6fd2b76538"
       },
       "tendril_6": {
-        "triangles": 20,
-        "sha256": "a8af11105986cb6bde77f05bfb07ec8f8c8cc1396e45e932ec8a989ad8ff39f3"
+        "triangles": 42,
+        "sha256": "c1c546a9cd08d570e3d9663f36a30a328c3c783b0ba2cf7f617b2e4548f89aac"
       },
       "tendril_7": {
-        "triangles": 20,
-        "sha256": "c8111a05d74be198c9827608e749a5f3bf1ab1c82061195659c0732e1aa8c7c9"
+        "triangles": 42,
+        "sha256": "1d7f50437a3649499f7e1bdb871620f1ba3a34fa7db8af7524b2a24bd23801e3"
       },
       "tendril_8": {
-        "triangles": 20,
-        "sha256": "605c1adfa9e52bca3ed92b11e6253658d0a58c394456998a0b053aeefd6ed256"
+        "triangles": 184,
+        "sha256": "407b127dfcfad42937dd6cfc7469236feb0452cfba7bc655091dffca0728778f"
       }
     },
     "crawler": {
