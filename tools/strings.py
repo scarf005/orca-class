@@ -294,7 +294,7 @@ S = {
     "DEX_ABEL": ("무기: 회전 기관포, 운동에너지 발사기. 행동: 레이저로 겨냥한 뒤 발사한다.", "Weapon: gatling, kinetic launcher. Behavior: aims with a laser, then fires."),
     "DEX_KAIN": ("무기: 100mm 포. 행동: 등 포탑이 표시된 지점에 느린 포탄을 쏜다.", "Weapon: 100 mm gun. Behavior: back turret lobs a slow shell at a marked patch."),
     "DEX_ADAM": ("무기: 브레이커, I빔. 행동: 한 곳을 찍거나 넓게 휘두른다.", "Weapon: breaker, I-beam. Behavior: strikes one patch or sweeps a wide arc."),
-    "DEX_COLOSSUS": ("행동: 운동장에 고정. 노드 셋을 모두 부수면 코어가 열린다.", "Behavior: rooted in the schoolyard; destroying all three nodes opens the core."),
+    "DEX_COLOSSUS": ("행동: 운동장에 고정. 두 눈과 정수리의 싹을 모두 부수면 입속 코어가 열린다.", "Behavior: rooted in the schoolyard; destroying both eyes and the crown bud opens the core in its mouth."),
     "DEX_HOVERCRAFT": ("무기: 쌍 기관포, 선수포, 레이저, 후방 로켓. 행동: 광장을 돌며 싸운다. 선체 절반에서 장갑이 뜯긴다.", "Weapon: twin autocannons, bow gun, laser, rear rockets. Behavior: fights around the plaza; armor tears off at half hull."),
     "DEX_BORER": ("무기: 커터헤드 돌진, 포자. 행동: 구덩이를 돌다 모래에 잠겨 표시 위치에서 솟는다.", "Weapon: cutterhead charge, spores. Behavior: circles the pit, dives, bursts out at a marker."),
     "DEX_GUNSHIP": ("무기: 개틀링, 미사일. 행동: 앞·옆 장갑판을 먼저 열어야 선체가 뚫린다.", "Weapon: gatlings, missiles. Behavior: nose and flank plates must be opened first."),

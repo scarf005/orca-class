@@ -1,8 +1,8 @@
 # orca class — Goal
 
 A Star Fox-style action shooter in pastel, ditherpunk 3D. You play Ha Yoon (하윤), driver of the tank
-*Orca-class*, pushing through a fungus-infested, abandoned Korean countryside. This goal covers one complete,
-polished stages, **Stage 1** and **Stage 2**, each with enemies, a mid-boss, a final boss, power-ups, scoring and a
+*Orca-class*, pushing through a fungus-infested, abandoned Korean countryside. This goal covers four complete,
+polished stages, each with enemies, a mid-boss, a final boss, power-ups, scoring and a
 results screen.
 
 **Why this game exists:** in anime and shooting games the tank is the firework that fighters and walking mechs
@@ -139,6 +139,21 @@ HUD. When it runs out, the gun falls back to APHE. Picking up a new type replace
 Rounds and enemy types form deliberate counters. No round is strictly best, and pickups sit where their counter
 matters next.
 
+## Level design
+
+Every section is one toy, and the toy is something in the world, never a tutorial prompt:
+
+- **Shown, used, twisted, paid off.** It is met alone where it cannot hurt, then with enemies standing where it reaches
+  them, then in the largest form the section has room for.
+- **Enemies stand somewhere.** Packs camp at fixed sites, visible from about 150 m and dozing until the tank comes
+  close. Only flyers and pursuers arrive on their own.
+- **The scenery does the killing.** One shell or one shove sets it off, it spares the tank, and it takes the whole
+  camp. Three or more at a stroke are called out in huge letters (`Feat`): STRIKE, DOMINO, WASHOUT, BIG STOMP.
+- **No slowdown and no waiting.** The rail keeps its speed through every set piece; a player who ignores one still
+  gets through by driving and shooting.
+- **Amber is the player's.** What waits to be shot is banded in amber and blinks; hostile things are hot red.
+- Ranks are measured against `StageDef.par`, what a steady run that is never hit scores there.
+
 ## Stage 1: Hypha (균사)
 
 An abandoned Korean farming village in early autumn, overgrown by pastel pink, lilac and cream mycelium. Setting
@@ -149,15 +164,16 @@ closed-down branch school (폐교), a reservoir (저수지) with its dam, and a 
 
 Each stage lasts about 3–4 minutes for a first clear. Sections:
 
-1. **Farm road (농로):** a quiet opening. FPV drones arrive in sparse waves while the player
-   learns to aim, fire and let the CIWS work. First coax pickup.
-2. **Village:** UGVs come out of alleys; fungal crawlers burst out of greenhouses. Buildings and walls are
-   destructible cover. Tempo rises.
+1. **Farm road (농로):** over the pass and down the rice terraces. Wrapped silage bales roll downhill: the first runs
+   ahead of the tank into a sleeping pack, then two for two packs, then three at once.
+2. **Village:** greenhouses full of crawlers to plough through, a row of pylons that take each other down onto the
+   mortars rooted under them, a leap off the levee, and a filling station with a crowd round it.
 3. **Branch school, mid-boss:** a fungal colossus rooted in the schoolyard. Weak points glow; dragon's breath is
    placed right before it.
-4. **Reservoir and dam:** UAVs make bombing and strafing runs over the water; FPV swarms rise from the reeds;
-   spore storms reduce visibility.
-5. **Overpass:** the heaviest mixed wave, a gauntlet under and over the highway. A brief calm, then rotor noise.
+4. **Reservoir:** a causeway between the lake and the drained paddies. Mortars hold the paddies out of ramming reach;
+   breaking a sluice gate on the shoulder washes them away. Spore storms reduce visibility.
+5. **Overpass:** knock a pier out and the deck comes down on whoever shelters under it, leap the missing span, set off
+   a jam of fuel tankers, and send the last bales down the off-ramp. A brief calm, then rotor noise.
 6. **Boss: twin-rotor gunship**, in an all-range arena over the reservoir valley (below).
 7. **Results:** score, kill %, accuracy, damage taken, time, rank (S/A/B/C), personal bests.
 
@@ -198,13 +214,17 @@ Readable patterns, fair dodge windows, and no damage-sponge phases.
 
 A downtown drowned to the second floor, at dawn. The road is a shallow lane between 5-10 storey towers that cannot be
 crossed (the tank is shoved around them, like the Stage 1 overpass piers); viaducts run above the street and carry
-enemies. Few enemies, each deadly, and each uses cover: it hides behind a tower, peeks out, fires, and moves. The
+enemies. Packs of small craft lie about for the scenery to take; the hunters among them are few and deadly, and each
+uses cover: it hides behind a tower, peeks out, fires, and moves. The
 tank starts without the RWS and with the coax at tier 2, whether it follows Stage 1 or is picked on its own.
 Special-round drops match Stage 1: Dragon, ATGM and micro-missiles. Wading
 slows strafing (see Stage 1's water rules); deep water also halves the overdrive refill.
 
-Sections: **Boulevard** (quiet opening, stalled traffic, the first LOSAT hunter), **Viaduct** (deck gunners, mines,
-the first Hind), **Plaza** (mid-boss arena), **Canyon** (the heaviest wave between towers), **Bay** (boss arena).
+Sections: **Boulevard** (a broken flyover drops the tank onto a flotilla; strings of mines burn like fuses from pack to
+pack, up to a barge heaped with them), **Viaduct** (roadblocks to drive through; a metro train with guns on it draws
+level and goes off the end of the line just before the tank jumps the gap; the first Hind), **Plaza** (mid-boss arena),
+**Canyon** (a tower falls on a pack and makes a ramp of itself, a mined concourse in the dark, five gutted blocks that
+fall across the street by turns), **Bay** (boss arena).
 Music is lyrical solo piano over chopped breakcore, one track per section, and the boss theme changes at phase two.
 
 | Enemy | Behavior | Telegraph | Counter |
@@ -217,6 +237,22 @@ Music is lyrical solo piano over chopped breakcore, one track per section, and t
 | Sea mine | Floats toward the tank and detonates, chains with others | Beeping speeds up | Shoot it, swat with the tail |
 | Hovercraft (mid-boss) | All-range in the plaza: twin lasers that shoot down player ATGM and micro-missiles, autocannons, a bow shell, a ram, and a rear rocket rack after half hull | Laser heat, circles, a ram line | Direct rounds bypass the lasers; overlapping missile salvos overheat them; shells break the lift fans and emitters |
 | HI-MO (boss) | All-range in the bay: a four-legged wheeled machine that skates and hops over cover; guns, a missile rack, a heavy rail shot, a drift charge, a stomp and a leg sweep over three phases | Laser line, impact circles | Heavy shells tear off wheels and plates; two lost wheels force it to crawl |
+
+## Stage 3: Buried City (모래에 묻힌 도시)
+
+A downtown the desert has swallowed. Sections: **Outskirts** (gas spheres roll off the dune crests into the sleds
+beyond, the last six racked like billiard balls), **Buried avenue** (sheet-steel gates hold the desert back between the
+towers: break one and the sand sweeps the street), **The pit** (the ground swells and bursts under parked squads; the
+borer mid-boss), **Storm canyon** (quicksand that swallows whoever drives in, and a subway tunnel with three spheres
+at the top and thirty pins along it), **Dune run** (the flying wing at 140 km/h over sand ramps).
+
+## Stage 4: Jungle (정글)
+
+A river valley where every part is a trap the flame crews camp under. Sections: **River valley** (hung trunks clap
+together on a patrol, tear loose and bowl over the pack behind), **Ruin meadow** (a fuel dump lights the dry brush and
+the wind takes the fire up the road through the camp), **The ford** (two log jams hold the river back above a wading
+column), **Broken bridge** (kapoks notched over the road, then a leap across the gorge onto a camp), **Overgrown
+avenue** (six kapoks in a zigzag bring each other down, then eight), **The clearing** (the tracked fortress).
 
 ## Presentation
 
@@ -321,5 +357,5 @@ stage goes on.
 
 ## Out of scope
 
-Stages 3+, a story campaign, online features, a loadout or shop screen, and voice acting (unless decided
+Stages 5+, a story campaign, online features, a loadout or shop screen, and voice acting (unless decided
 otherwise).
