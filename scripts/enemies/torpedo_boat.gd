@@ -120,7 +120,7 @@ func _fire_torpedoes() -> void:
 		torpedo.intercept_hp = 1.4
 		torpedo.life = 6.0
 		torpedo.trail = Palette.WHITE
-		torpedo.impacted.connect(func(_p: Projectile, point: Vector3, _t: Entity) -> void: World.current.fx.splash(point, 3.5, Water.surface_at(point)))
+		torpedo.impacted.connect(func(_p: Projectile, point: Vector3, _t: Entity) -> void: World.current.fx.plunge(point, 3.5))
 	muzzle_blast(from, heading.normalized(), Muzzle.HEAVY, "torpedo")
 	Sfx.play("launch", from, 0.0, 0.8)
 	_set_state(State.REARM)

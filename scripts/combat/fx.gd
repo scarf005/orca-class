@@ -515,6 +515,15 @@ func splash(position: Vector3, size: float, surface := Stage1.WATER_LEVEL, rings
 		spawn(Kind.GLOW, at, dir * randf_range(3.0, 7.0) * (0.6 + size * 0.5), randf_range(0.4, 0.8), randf_range(0.15, 0.3) * (1.0 + size), [Palette.WHITE, Palette.SKY, Palette.CREAM][i % 3], {"gravity": 18.0, "end_size": 0.05, "fade": 0.6})
 
 
+## A round coming down at `point`: a splash where there is water, dust where there is none.
+func plunge(point: Vector3, size: float) -> void:
+	var surface := Water.surface_at(point)
+	if surface > -INF:
+		splash(point, size, surface)
+	else:
+		dust(point, 10, size * 0.8, Palette.STRAW)
+
+
 ## Something ploughing through the water: a bow wave thrown out to both sides and a ring spreading
 ## behind it. Standing still, it only leaves slow ripples.
 func wake(position: Vector3, velocity: Vector3, size: float, surface := Stage1.WATER_LEVEL) -> void:

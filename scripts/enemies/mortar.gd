@@ -61,7 +61,7 @@ func _arm(shell: Projectile) -> void:
 	shell.trail = Palette.ASH
 	shell.impacted.connect(func(_p: Projectile, point: Vector3, _t: Entity) -> void:
 		if naval:
-			World.current.fx.splash(point, 4.0, Water.surface_at(point))
+			World.current.fx.plunge(point, 4.0)
 		else:
 			World.current.fx.dust(point, 10, 3.0, Palette.STRAW))
 
