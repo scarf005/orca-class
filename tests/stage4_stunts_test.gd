@@ -63,12 +63,29 @@ func test_each_fuel_dump_burns_off_the_camp_beyond_it() -> void:
 		_calls.clear()
 		var camp := world.enemies.filter(func(e: Enemy) -> bool:
 			var c := Course.to_course(e.global_position)
-			return e.wakes_within > 0.0 and c.x > burn.d + 20.0 and c.x < burn.d + burn.length and absf(c.y - burn.u) < burn.half - 3.0)
+			return (e.wakes_within > 0.0 or e.get("immobile")) and c.x > burn.d + 20.0 and c.x < burn.d + burn.length and absf(c.y - burn.u) < burn.half - 3.0)
 		check(camp.size() >= 6, "%d camp beyond the dump at %.0f" % [camp.size(), burn.d])
 		_shell(world, _toy(world, "fuel_dump", Vector2(burn.d, burn.u)))
 		check(await wait_until(_all_down.bind(camp), 240), "none of them is left (%s)" % _by)
 		check("SHOUT_WILDFIRE" in _calls, "which is called out")
 		check("wildfire" not in _hurt, "the tank is not touched")
+		cleanup()
+		await frames(1)
+
+
+func test_the_camps_sentries_open_fire_before_the_tank_reaches_them() -> void:
+	for site: float in [Stage4.TRAPS[0][0] + 46.0, Stage4.BURNS[0].d + 70.0, Stage4.JAMS[1].x + 2.0]:
+		var world := await _approach(site, 150.0)
+		var sentries := world.enemies.filter(func(e: Enemy) -> bool: return e is Ugv and e.immobile)
+		check_eq(sentries.size(), 3, "three stand guard at %.0f" % site)
+		var fired := {}
+		world.player.input_enabled = false
+		while world.rail.d < site - 15.0:
+			await frames(1)
+			for shot: Projectile in world.projectiles:
+				if is_instance_valid(shot) and shot.hit and is_instance_valid(shot.hit.source) and shot.hit.source in sentries:
+					fired[shot.hit.source.weapon] = true
+		check(fired.has("gun") and fired.has("atgm"), "guns and the missile are both off before it is on them (%s)" % [fired.keys()])
 		cleanup()
 		await frames(1)
 

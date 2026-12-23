@@ -73,7 +73,7 @@ var _far := make_noise(101, 0.006)
 
 func _init() -> void:
 	number = 4
-	par = 1600000.0
+	par = 1500000.0
 	city = true
 	water_slows = true
 	standoff = 0.6
@@ -423,6 +423,12 @@ func events(hard: bool) -> Array[Dictionary]:
 		var event := {"formation": "line", "spacing": 9.0 if kind == "crocodile" else 4.4, "wake": 18.0, "hard_scale": 1.0}
 		event.merge(extra, true)
 		pack.call(site, kind, count, event)
+	# The camp's three sentries: up and shooting from the moment the tank comes into view, two with guns that rattle off
+	# its armour and one with a missile that does not. They stand fast, so the trap takes them with the rest; without
+	# them nobody in the jungle gets a shot off before the tank is through.
+	var watch := func(site: float, u := 0.0) -> void:
+		for sentry: Array in [[2, 9.0, {"immobile": true}], [1, 0.0, {"immobile": true, "weapon": "atgm"}]]:
+			pack.call(site, "ugv", sentry[0], {"formation": "line", "u": u, "spacing": sentry[1], "wake": 150.0, "hard_scale": 1.0, "props": sentry[2]})
 	# Plain drone swarms dive in between the camps, most of them from behind under the canopy; napalm stays with the crews.
 	var swarm := func(d: float, extra: Dictionary) -> void:
 		var event := {"count": 3, "spacing": 6.0, "ahead": 70.0, "height": 5.0}
@@ -435,7 +441,8 @@ func events(hard: bool) -> Array[Dictionary]:
 	# onto a third camp, and the last three go off in turn down the road. Then the switchbacks, with crews breaking cover.
 	rank.call(TRAPS[0][0] - 1.6, "ugv", 5)
 	rank.call(TRAPS[0][0] + 2.6, "ugv", 4)
-	pack.call(TRAPS[0][0] + 36.0, "ugv", 10, {})
+	pack.call(TRAPS[0][0] + 34.0, "ugv", 7, {})
+	watch.call(TRAPS[0][0] + 46.0)
 	wave.call(40.0, "fpv", {"height": 5.0, "props": napalm})
 	swarm.call(290.0, {"formation": "behind"})
 	rank.call(TRAPS[1][0], "crocodile", 2, {"drop": "coax"})
@@ -444,7 +451,8 @@ func events(hard: bool) -> Array[Dictionary]:
 	e.append({"d": 520.0, "type": "pickup", "id": "atgm"})
 	for i in 3:
 		rank.call(TRAPS[2][i], "crocodile" if i == 1 else "burner", 2 if i == 1 else 3)
-	pack.call(TRAPS[2][2] + 34.0, "ugv", 6, {"wake": 40.0})
+	pack.call(TRAPS[2][2] + 32.0, "ugv", 3, {"wake": 40.0})
+	watch.call(TRAPS[2][2] + 40.0)
 	wave.call(745.0, "burner", {"u": -10.0, "ahead": 35.0, "close": true})
 	pack.call(LOGS[1][0] + LOG_LANDING - 4.0, "ugv", 6, {"u": LOGS[1][1], "spacing": 3.6, "wake": 1.0})
 	wave.call(840.0, "crocodile", {"u": -10.0, "ahead": 60.0, "peak": true, "squad": [
@@ -457,9 +465,11 @@ func events(hard: bool) -> Array[Dictionary]:
 	# meadow with everything they have parked on it.
 	swarm.call(1060.0, {"u": 10.0})
 	pack.call(BURNS[0].d + 32.0, "burner", 6, {"u": -11.0, "spacing": 5.0})
-	pack.call(BURNS[0].d + 66.0, "ugv", 6, {"u": -11.0})
+	pack.call(BURNS[0].d + 62.0, "ugv", 3, {"u": -11.0})
+	watch.call(BURNS[0].d + 70.0, -11.0)
 	wave.call(1215.0, "crocodile", {"u": 12.0, "ahead": 75.0})
-	pack.call(BURNS[1].d + 34.0, "ugv", 6, {"u": -14.0})
+	pack.call(BURNS[1].d + 34.0, "ugv", 3, {"u": -14.0})
+	watch.call(BURNS[1].d + 42.0, -14.0)
 	rank.call(BURNS[1].d + 72.0, "crocodile", 2, {"u": -14.0})
 	pack.call(BURNS[2].d + 34.0, "burner", 6, {"u": 14.0, "spacing": 5.0})
 	rank.call(BURNS[2].d + 72.0, "crocodile", 2, {"u": 14.0})
@@ -469,7 +479,8 @@ func events(hard: bool) -> Array[Dictionary]:
 	pack.call(BURNS[3].d + 36.0, "ugv", 6, {"u": -13.0})
 	pack.call(BURNS[3].d + 40.0, "burner", 6, {"u": 12.0, "spacing": 5.0})
 	rank.call(BURNS[3].d + 74.0, "crocodile", 3, {"spacing": 14.0})
-	pack.call(BURNS[3].d + 96.0, "ugv", 6, {"u": 4.0, "spacing": 5.0})
+	pack.call(BURNS[3].d + 92.0, "ugv", 3, {"u": 4.0, "spacing": 5.0})
+	watch.call(BURNS[3].d + 100.0, 4.0)
 	pack.call(LOGS[4][0] + LOG_LANDING - 4.0, "ugv", 6, {"u": LOGS[4][1], "spacing": 3.6, "wake": 1.0})
 	e.append({"d": 1700.0, "type": "pickup", "id": "repair", "u": 4.0})
 
@@ -481,7 +492,8 @@ func events(hard: bool) -> Array[Dictionary]:
 		{"kind": "fpv", "height": 5.0, "props": napalm}]})
 	rank.call(JAMS[0].x - 8.0, "burner", 5, {"spacing": 6.0})
 	rank.call(JAMS[0].x + 3.0, "crocodile", 3, {"spacing": 11.0})
-	pack.call(JAMS[1].x - 8.0, "ugv", 10, {})
+	pack.call(JAMS[1].x - 8.0, "ugv", 7, {})
+	watch.call(JAMS[1].x + 2.0)
 	rank.call(JAMS[1].x + 9.0, "crocodile", 2, {"spacing": 12.0})
 	swarm.call(2200.0, {"formation": "behind"})
 	wave.call(2300.0, "burner", {"u": -12.0, "ahead": 60.0, "peak": true, "squad": [
@@ -496,7 +508,7 @@ func events(hard: bool) -> Array[Dictionary]:
 			var under := _between(GIANTS[row][i], GIANTS[row][i + 1])
 			var kind := "crocodile" if row == 1 and i == 0 else "burner" if row == 1 else "ugv"
 			rank.call(under - 2.0, kind, 2 if kind == "crocodile" else 4)
-			rank.call(under + 3.0, "ugv", 3)
+			watch.call(under + 3.0)
 	swarm.call(2640.0, {"formation": "behind"})
 	e.append({"d": 2780.0, "type": "pickup", "id": "repair", "u": -9.0})
 	pack.call(LEAP_LANDING - 5.0, "ugv", 10, {"u": RAMP_U - 2.0, "spacing": 3.8, "wake": 1.0})
@@ -513,14 +525,16 @@ func events(hard: bool) -> Array[Dictionary]:
 			var kind: String = ["ugv", "burner", "crocodile"][i % 3]
 			rank.call(under - 2.0, kind, 2 if kind == "crocodile" else 4)
 			if kind == "ugv":
-				rank.call(under + 3.0, "ugv", 3)
+				watch.call(under + 3.0)
 	swarm.call(3480.0, {"formation": "behind"})
-	pack.call(BURNS[4].d + 34.0, "ugv", 6, {"u": -8.0})
+	pack.call(BURNS[4].d + 34.0, "ugv", 3, {"u": -8.0})
+	watch.call(BURNS[4].d + 42.0, -8.0)
 	pack.call(BURNS[4].d + 40.0, "burner", 3, {"u": 11.0, "spacing": 5.0})
 	rank.call(BURNS[4].d + 76.0, "crocodile", 2, {"spacing": 14.0, "peak": true})
 	for i in 3:
 		rank.call(TRAPS[3][i], "burner" if i == 1 else "crocodile", 3 if i == 1 else 2)
-	pack.call(TRAPS[3][2] + 32.0, "ugv", 6, {"wake": 40.0})
+	pack.call(TRAPS[3][2] + 30.0, "ugv", 3, {"wake": 40.0})
+	watch.call(TRAPS[3][2] + 38.0)
 	swarm.call(3830.0, {"formation": "behind"})
 	e.append({"d": 3850.0, "type": "pickup", "id": "repair", "u": 4.0})
 
